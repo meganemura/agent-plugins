@@ -1,0 +1,17 @@
+{
+  "name": "meganemura",
+  "owner": {
+    "name": "meganemura",
+    "url": "https://github.com/meganemura"
+  },
+  "description": "Claude Code plugins by meganemura.",
+  "allowCrossMarketplaceDependenciesOn": ["drawio"],
+  "plugins": [
+    {
+      "name": "drawio-review",
+      "source": "./plugins/drawio-review",
+      "description": "Review a .drawio diagram with a person who edits it in the draw.io app, and catch the edits draw.io's merge dropped.",
+      "category": "diagrams"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "drawio-review",
+  "version": "0.1.0",
+  "description": "Review a .drawio diagram with a person who edits it in the draw.io app: make small XML edits, watch for their saves, and catch edits draw.io's merge dropped.",
+  "author": {
+    "name": "meganemura",
+    "url": "https://github.com/meganemura"
+  },
+  "homepage": "https://github.com/meganemura/agent-plugins",
+  "repository": "https://github.com/meganemura/agent-plugins",
+  "keywords": ["drawio", "diagram", "review"],
+  "dependencies": [
+    { "name": "drawio", "marketplace": "drawio" }
+  ]
+}
