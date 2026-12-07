@@ -6,6 +6,7 @@
     "name": "meganemura",
     "url": "https://github.com/meganemura"
   },
+  "license": "MIT",
   "homepage": "https://github.com/meganemura/agent-plugins",
   "repository": "https://github.com/meganemura/agent-plugins",
   "keywords": ["drawio", "diagram", "review"],
