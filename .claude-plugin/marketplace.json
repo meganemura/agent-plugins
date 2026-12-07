@@ -8,9 +8,9 @@
   "allowCrossMarketplaceDependenciesOn": ["drawio"],
   "plugins": [
     {
-      "name": "drawio-review",
-      "source": "./plugins/drawio-review",
-      "description": "Review a .drawio diagram with a person who edits it in the draw.io app, and catch the edits draw.io's merge dropped.",
+      "name": "drawio",
+      "source": "./plugins/drawio",
+      "description": "Skills for draw.io diagrams. drawio-review reviews a .drawio diagram with a person who edits it in the draw.io app, and catches the edits draw.io's merge dropped.",
       "category": "diagrams"
     }
   ]

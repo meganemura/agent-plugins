@@ -1,7 +1,7 @@
 {
-  "name": "drawio-review",
+  "name": "drawio",
   "version": "0.1.0",
-  "description": "Review a .drawio diagram with a person who edits it in the draw.io app: make small XML edits, watch for their saves, and catch edits draw.io's merge dropped.",
+  "description": "Skills for draw.io diagrams. drawio-review reviews a .drawio diagram with a person who edits it in the draw.io app, and catches the edits draw.io's merge dropped.",
   "author": {
     "name": "meganemura",
     "url": "https://github.com/meganemura"
