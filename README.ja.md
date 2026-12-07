@@ -5,7 +5,6 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 ## 入れ方
 
 ```
-/plugin marketplace add jgraph/drawio-mcp
 /plugin marketplace add meganemura/agent-plugins
 /plugin install drawio@meganemura
 ```
@@ -15,6 +14,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 | プラグイン | できること |
 | --- | --- |
 | [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-review` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、人の保存を見張り、draw.io のマージで消えた値を知らせます。 |
+| drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 
 ### drawio
 
@@ -28,11 +28,12 @@ draw.io は、アプリの外で変わったファイルを自分でマージし
 このスキルはエージェントが書いた値を覚えておき、保存のたびに、消えた値を `LOST your <id>.<field>` と知らせます。
 エージェントは、どちらの値を残すかを人に聞きます。
 
-このプラグインは、新しい図を描く公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)(`drawio@drawio`)に依存します。
-どちらのプラグインも名前は `drawio` なので、コマンドでは `@meganemura` か `@drawio` を付けて区別します。
-Claude Code はこのプラグインと一緒に公式のものを入れますが、足してあるマーケットプレイスからしか入れません。
-そのため、入れ方では先に `jgraph/drawio-mcp` を足しています。
-足していないと、`drawio@meganemura` は入りますが読み込まれません。
+このプラグインは `drawio-diagrams` に依存します。
+そのため 1 回入れるだけで、図を描くスキルと見直すスキルの両方が入ります。
+`drawio-diagrams` はコピーではありません。
+マーケットプレイスの入口が [jgraph/drawio-mcp](https://github.com/jgraph/drawio-mcp) の `plugins/claude-code/skills` を指し、`drawio` スキルだけを読み込みます(Apache-2.0)。
+公式のプラグインには、図をチャットの中に表示する MCP サーバーも付いています。
+Claude Code は図をチャットに表示しないので、この入口では外しています。
 
 見張り役のスクリプトは Node.js で動きます。
 依存するパッケージはありません。

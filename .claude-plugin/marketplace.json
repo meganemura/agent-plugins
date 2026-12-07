@@ -5,12 +5,25 @@
     "url": "https://github.com/meganemura"
   },
   "description": "Claude Code plugins by meganemura.",
-  "allowCrossMarketplaceDependenciesOn": ["drawio"],
   "plugins": [
     {
       "name": "drawio",
       "source": "./plugins/drawio",
       "description": "Skills for draw.io diagrams. drawio-review reviews a .drawio diagram with a person who edits it in the draw.io app, and catches the edits draw.io's merge dropped.",
+      "category": "diagrams"
+    },
+    {
+      "name": "drawio-diagrams",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/jgraph/drawio-mcp.git",
+        "path": "plugins/claude-code/skills"
+      },
+      "strict": false,
+      "skills": ["./drawio"],
+      "description": "The drawio skill of the official draw.io plugin (jgraph/drawio-mcp), without its MCP server: draws a new .drawio diagram from Mermaid or draw.io XML, and exports PNG, SVG, or PDF.",
+      "license": "Apache-2.0",
+      "homepage": "https://github.com/jgraph/drawio-mcp",
       "category": "diagrams"
     }
   ]

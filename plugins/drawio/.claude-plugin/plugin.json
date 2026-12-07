@@ -11,6 +11,6 @@
   "repository": "https://github.com/meganemura/agent-plugins",
   "keywords": ["drawio", "diagram", "review"],
   "dependencies": [
-    { "name": "drawio", "marketplace": "drawio" }
+    "drawio-diagrams"
   ]
 }
