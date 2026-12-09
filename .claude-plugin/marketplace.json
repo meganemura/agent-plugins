@@ -25,6 +25,12 @@
       "license": "Apache-2.0",
       "homepage": "https://github.com/jgraph/drawio-mcp",
       "category": "diagrams"
+    },
+    {
+      "name": "notion",
+      "source": "./plugins/notion",
+      "description": "Skills for Notion. notion-watch edits a Notion page with a person who edits it in the Notion app, and reports each text change and each page comment the person makes.",
+      "category": "productivity"
     }
   ]
 }

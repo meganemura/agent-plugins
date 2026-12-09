@@ -7,6 +7,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 ```
 /plugin marketplace add meganemura/agent-plugins
 /plugin install drawio@meganemura
+/plugin install notion@meganemura
 ```
 
 ## プラグイン
@@ -15,6 +16,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 | --- | --- |
 | [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-watch` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、人の保存を見張り、draw.io のマージで消えた値を知らせます。 |
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
+| [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページを見張り、人が変えた本文と、人が付けたページコメントを知らせます。 |
 
 ### drawio
 
@@ -38,10 +40,43 @@ Claude Code は図をチャットに表示しないので、この入口では�
 見張り役のスクリプトは Node.js で動きます。
 依存するパッケージはありません。
 
+### notion
+
+Notion のためのスキルをまとめたプラグインです。
+今のスキルは `notion-watch` の 1 つです。
+
+#### notion-watch
+
+人が Notion アプリでページを編集し、エージェントは Notion CLI の `ntn` で同じページを編集します。
+Notion はエージェントの編集を、サーバー上の稼働中のページに適用します。
+draw.io のようなファイルのマージはありません。
+それでも、エージェントは人が何を変えたかを知る必要があります。
+見張り役は 10 秒ごとにページを取得し、変わるたびに 1 回だけ知らせます。
+知らせる内容は、本文の変わった行(`-` と `+` の行)、新しいページコメント、人が解決または削除したコメントです。
+エージェントはコメントに、同じディスカッションの中で返事をします。
+
+エージェントは自分で書き込むたびに `mark` を実行します。
+そのため、エージェント自身の変更が人の変更として知らされることはありません。
+スキルの制限は `SKILL.md` にあります。対象はページ直下のコメントだけで、先頭の 100 件までで、最大 10 秒遅れます。
+設計の記録は [docs/notion-watch.md](docs/notion-watch.md) にあります。
+
+見張り役のスクリプトは Node.js と `ntn` で動きます。
+トークンは `NOTION_API_TOKEN` か `ntn login` で用意します。
+依存するパッケージはありません。
+
 ## 置き場所
 
 ```
 .claude-plugin/marketplace.json            マーケットプレイス
 plugins/<plugin>/.claude-plugin/plugin.json
 plugins/<plugin>/skills/<skill>/SKILL.md
+docs/                                      設計の記録
 ```
+
+## テスト
+
+```
+node --test
+```
+
+`notion-watch` のテストは、偽物の `ntn` に対して見張り役を動かします。Notion には接続しません。
