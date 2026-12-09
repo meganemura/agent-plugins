@@ -9,7 +9,7 @@
     {
       "name": "drawio",
       "source": "./plugins/drawio",
-      "description": "Skills for draw.io diagrams. drawio-review reviews a .drawio diagram with a person who edits it in the draw.io app, and catches the edits draw.io's merge dropped.",
+      "description": "Skills for draw.io diagrams. drawio-watch reviews a .drawio diagram with a person who edits it in the draw.io app, and catches the edits draw.io's merge dropped.",
       "category": "diagrams"
     },
     {

@@ -1,5 +1,5 @@
 ---
-name: drawio-review
+name: drawio-watch
 description: "Review a .drawio diagram with a person who edits it in the draw.io app: make small XML edits, watch for their saves, and catch edits draw.io's merge dropped."
 ---
 

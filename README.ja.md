@@ -13,15 +13,15 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 
 | プラグイン | できること |
 | --- | --- |
-| [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-review` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、人の保存を見張り、draw.io のマージで消えた値を知らせます。 |
+| [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-watch` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、人の保存を見張り、draw.io のマージで消えた値を知らせます。 |
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 
 ### drawio
 
 draw.io の図のためのスキルをまとめたプラグインです。
-今のスキルは `drawio-review` の 1 つです。
+今のスキルは `drawio-watch` の 1 つです。
 
-#### drawio-review
+#### drawio-watch
 
 draw.io は、アプリの外で変わったファイルを自分でマージします。
 人とエージェントが同じセルの同じ項目を変えたときや、片方が変えたセルをもう片方が消したとき、draw.io は片方の値だけを残し、何も言いません。

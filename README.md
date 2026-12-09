@@ -13,14 +13,14 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 
 | Plugin | What it does |
 | --- | --- |
-| [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-review` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
+| [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-watch` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 
 ### drawio
 
-The plugin holds the skills for draw.io diagrams. It has one skill now, `drawio-review`.
+The plugin holds the skills for draw.io diagrams. It has one skill now, `drawio-watch`.
 
-#### drawio-review
+#### drawio-watch
 
 draw.io merges changes that arrive from outside the app. When the person and the agent change the same field of a cell, or one side deletes a cell the other side changed, draw.io keeps one value and says nothing. The skill keeps a list of the values the agent wrote, and after each save it reports `LOST your <id>.<field>` for a value that is gone. The agent then asks the person which value to keep.
 
