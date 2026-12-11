@@ -49,7 +49,7 @@ two outputs as text. Build the project's own check from these, strongest first:
 | Seen outside | How to compare |
 | --- | --- |
 | A diff made by a repeatable step (a rename command, a rewrite rule, a safe autocorrect) | Run the step on `before` again; the result is `reshaped`, byte for byte |
-| The domain language (each aggregate's answer in each situation) | An empty intent and a passing check (see the domain-language skill). It does not see facts outside the situation words, such as time, or strings that skip the translation files |
+| The domain dialect (each aggregate's answer in each situation) | An empty intent and a passing check (see the domain-dialect skill). It does not see facts outside the situation words, such as time, or strings that skip the translation files |
 | Public methods' results and errors | The same generated inputs to old and new code |
 | Public shapes: types, routes, API, schema, sentences | Dump both and compare |
 | What the app writes: rows, jobs, cache, cookies | The same operations, then compare what was written |

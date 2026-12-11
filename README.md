@@ -18,7 +18,7 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 | [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-watch` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
-| [reshape](plugins/reshape) | Skills for reshaping an app while a machine checks its behavior. `shape-first` splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads. `domain-language` builds a project's own check that the words the app says back changed only where a change meant them to. |
+| [reshape](plugins/reshape) | Skills for reshaping an app while a machine checks its behavior. `shape-first` splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads. `domain-dialect` builds a project's own check that the app's domain dialect, the domain said in the grammar of its language and framework, changed only where a change meant them to. |
 
 ### drawio
 
@@ -46,7 +46,7 @@ The watcher needs Node.js and `ntn`, with a token in `NOTION_API_TOKEN` or from 
 
 ### reshape
 
-The plugin holds skills for changing an app's shape while a machine checks its behavior. It has two skills, `shape-first` and `domain-language`.
+The plugin holds skills for changing an app's shape while a machine checks its behavior. It has two skills, `shape-first` and `domain-dialect`.
 
 #### shape-first
 
@@ -54,11 +54,11 @@ The agent finishes a change first. Then it works backwards: it keeps the new sha
 
 The skill ships no script. It says how to build the project's own sameness check, and which seeded slips the check must stop before anyone trusts it. In a first run on a Rails app, a person read 13 lines of a 43-line change, and the check found a swapped pair of refusals that the tests missed.
 
-#### domain-language
+#### domain-dialect
 
-An app speaks a language: an aggregate answers a command with done, a refusal with a reason, or a decision, and a person reads a sentence for it. The skill says how to build one project's deterministic check of that language. The check asks every command in every situation a person can tell apart, compares the answers with the last commit, and stops a change whose answers moved outside its stated intent. It also stops a new word with no meaning, an old word said in a new kind of place, a reason with no sentence, and a small slip in a changed line that no test notices.
+A DSL invents a language, and a domain language is what people say to each other. The dialect is between them: the programming language and the framework stay as they are, and the app says its domain in their grammar. An aggregate answers a command with done, a refusal with a reason, or a decision, and a person reads a sentence for it. The skill says how to build one project's deterministic check of that dialect. The check asks every command in every situation a person can tell apart, compares the answers with the last commit, and stops a change whose answers moved outside its stated intent. It also stops a new word with no meaning, an old word said in a new kind of place, a reason with no sentence, and a small slip in a changed line that no test notices.
 
-The skill ships no script. It lists what to build, ten seeded mistakes the check must stop before anyone trusts it, and what went wrong in earlier builds. In a first run on a Rails app, two agents that had only this skill each wrote a check of about 1,000 lines. Each check asked the whole language in under 30 seconds and stopped three mistakes seeded by someone else.
+The skill ships no script. It lists what to build, ten seeded mistakes the check must stop before anyone trusts it, and what went wrong in earlier builds. In a first run on a Rails app, two agents that had only this skill each wrote a check of about 1,000 lines. Each check asked the whole dialect in under 30 seconds and stopped three mistakes seeded by someone else.
 
 ## Layout
 

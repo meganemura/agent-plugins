@@ -1,13 +1,29 @@
 ---
-name: domain-language
-description: Build, for one project, a deterministic check that keeps the app's domain language whole while agents change it - what each aggregate says back (done, refused with a reason, a decision, the sentence a person reads) in every situation a person can tell apart. This skill ships no script. It says how to write the project's own, and how to prove it works. Use when a project has no such check yet, when you add an aggregate or rule object to it, and before and after any change to the domain model.
+name: domain-dialect
+description: Build, for one project, a deterministic check that keeps the app's domain dialect whole while agents change it - what each aggregate says back (done, refused with a reason, a decision, the sentence a person reads) in every situation a person can tell apart. This skill ships no script. It says how to write the project's own, and how to prove it works. Use when a project has no such check yet, when you add an aggregate or rule object to it, and before and after any change to the domain model.
 ---
 
-# domain-language
+# domain-dialect
 
-Programming is designing a language. An app already speaks one: a room says `ok`, `refuse:voting_closed`,
-`agreed on 5`, and a sentence a person reads. A change made by an agent is safe when that language changed only
-where the change meant it to. Tests sample the language. This check states all of it, by running the app.
+A DSL invents a language. A domain language is what people say to each other. Between them is the dialect: the
+programming language and the framework stay exactly as they are, and the app says its domain in their grammar.
+In Rails a command is a method with `!`, a refusal is an error that carries a reason, a reason is a symbol with
+a sentence in each locale, a state moves through one table. Nothing new to parse, and still every word is the
+domain's: a room says `ok`, `refuse:voting_closed`, `agreed on 5`, and a sentence a person reads.
+
+A change made by an agent is safe when the dialect changed only where the change meant it to. Tests sample the
+dialect. This check states all of it, by running the app.
+
+## Speak the host's grammar
+
+- Put a domain word where the language or the framework already has a slot for it: a method name, a symbol, an
+  enum value, a locale key, a table of transitions, a value object. Do not build a mini-language, a
+  configuration format, or a layer of metaprogramming to hold it.
+- One meaning takes one form. If refusals are symbols on one error class, the next refusal is one too.
+- The subject files of the check follow the same rule: plain code of the host language that reads as a
+  sentence, with no mechanism in it.
+- When the framework's grammar and the domain disagree, the domain's word wins the name and the framework keeps
+  the shape (`reveal!`, not `update_status`).
 
 Nothing here is copied into a project. You write the project's own check, in the project's language and with its
 own tools (in Rails: plain Ruby run through `bin/rails runner`, no new dependency), small enough to read in one
@@ -27,7 +43,7 @@ order.
    so one process asks thousands of questions in seconds. A rule object is asked every question of its set.
 3. **Before and after are compared.** Ask the same questions of the last commit (unpacked into a scratch copy,
    with the working tree's subject files) and of the working tree. Every line whose answer differs is a change
-   to the language.
+   to the dialect.
 4. **The change states its intent first.** A small text file lists what the uncommitted change means to change,
    one line per part, as facts of the situation and command and the kind of answer before and after
    (`kind=poker phase=revealed move=revote : ok -> refuse`). A changed line outside every intent line fails. An
@@ -35,7 +51,7 @@ order.
    when a changed line in a situation both sides reach explains them; report their count. Without such a line
    they fail. Give the intent a way to say "this line did not exist" (a new command) and "any answer".
    Intent, new-word and accepted-slip lines belong to one change: say in AGENTS.md to empty them after a commit.
-5. **Words are guarded.** The first token of an answer is a word of the language.
+5. **Words are guarded.** The first token of an answer is a word of the dialect.
    - A word the last commit never said needs a line giving its meaning and how it differs from the nearest
      existing word. When you report it missing, list the words already said from the same situations.
    - A word said together with a fact it was never said with (a poker-only reason in a contest room) needs a line
@@ -49,10 +65,10 @@ order.
      tests, intent) and fails unless every line is the line it was with the new name.
 6. **The change's own lines are attacked.** In each line the change touched in the domain model, make one small
    slip at a time (a number off by one, a comparison turned, a condition negated, a symbol swapped for its
-   neighbour) and require that a test or the recorded language notices. An unnoticed slip names what to add. A
+   neighbour) and require that a test or the recorded dialect notices. An unnoticed slip names what to add. A
    person may accept one with a written reason. Attack even when no answer changed. Run the tests first and ask
-   the language only for slips the tests miss; skip the attack while other problems stand.
-7. **Structure the language depends on is checked from the source.** If answers are only complete because state
+   the dialect only for slips the tests miss; skip the attack while other problems stand.
+7. **Structure the dialect depends on is checked from the source.** If answers are only complete because state
    moves through one method (a transition table), parse the code and fail when anything else writes that state.
 8. **The verdict is one command and one file.** The command prints each problem as one line that says what to
    do, and writes the same to a file inside the project (agents lose console output of long runs).
@@ -77,7 +93,7 @@ A check is done when it stops these, each tried on a scratch copy, and passes a 
 | A changed line whose off-by-one no test and no answer notices | the slip and what to add |
 | A command that raises an unexpected error | crash, with the situation |
 
-Record the results of this table in the project (a short file), with the size of the language (situations,
+Record the results of this table in the project (a short file), with the size of the dialect (situations,
 lines) and the time of a full run.
 
 ## What goes wrong (learned by doing)
@@ -93,7 +109,7 @@ lines) and the time of a full run.
 - A run that times out has decided nothing. Never count it as "noticed".
 - Before attacking lines, run the tests on the untouched copy. A copy that already fails notices everything.
 - Read and write as UTF-8 whatever the shell's locale (in Ruby: `Encoding.default_external = Encoding::UTF_8` at
-  the top of every script); sentences are part of the language.
+  the top of every script); sentences are part of the dialect.
 - Compare with the last commit using the working tree's subject files, so both sides get the same questions. A
   command the last commit does not have is no answer at all, not a crash.
 - Keep answers by a hash of the app's content, and note which source files and which sentences each subject's
