@@ -18,24 +18,31 @@ Names: `before` is the code before the change. `finished` is the finished change
    Aim `reshaped` at a shape where the behavior change lands in one place: one rule, one transition, one sentence. That is
    what "readable" means here: the change is local, so a person reads one place and the sameness check asks again
    only what that place reaches.
+   Make `reshaped` from replayable steps where you can (a rename command, a rewrite rule, a safe autocorrect),
+   one step per commit, with the command in the commit message. A part the agent edits by hand is the weakest part.
 3. **New code that nothing calls may stay in `reshaped`**, when the project can show that nothing calls it and no public
    shape changes. A new constant, sentence key, route, or public method is a public shape: it goes with `finished`. Then the
    behavior change is the few lines that connect it.
 4. **Check that `before` and `reshaped` behave the same** (next section). A part that is not shown the same leaves `reshaped` and stays in
    the behavior change.
 5. **Shrink the behavior change.** Move into `reshaped` each part of the behavior change that is shown the same on its own. Repeat until
-   nothing moves.
+   nothing moves. Then go the other way: drop from `reshaped` each tidying that does not make the behavior change
+   smaller. Agents add refactorings nobody asked for; tidy those later, by themselves, or never.
 6. **State the intent of `reshaped` to `finished`** in one to three lines. Find the project's check command and intent file in
    AGENTS.md; their names differ from project to project. If the project has none, build them (next section),
    and write their names in AGENTS.md in two sentences. Every changed answer is under an intent line; every
    intent line covers a changed answer. The intent belongs to one change and is emptied after it lands.
 7. **Land `reshaped` first, then `finished` on top.** `reshaped` merges without review. When `reshaped` is too large, split it from the leaves
-   (Mikado): `reshaped-1`, `reshaped-2`, ..., each shown the same and landed in order.
+   (Mikado): `reshaped-1`, `reshaped-2`, ..., each shown the same and landed in order. Keep the graph of what needs
+   what in a file beside the change, so a new session can take the next leaf. Every commit on the way builds, passes
+   the tests and the check, and can be reverted by itself. If one does not, reorder; if that fails, join it to its
+   neighbour.
 8. **Record** the lines of the original diff and of the behavior change, and how many files and subjects the behavior change touched.
    Fewer is a more readable shape.
 
 A change that keeps old and new side by side (a column, stored data, job arguments) lands as add-only in `reshaped`,
-switch in `finished`, and remove-only later. Check that both versions can read what the other wrote.
+switch in `finished`, and remove-only later. Check that both versions can read what the other wrote. Record the
+remove-only step as open work when `finished` lands: old and new side by side for good is worse than either.
 
 ## The sameness check
 
@@ -54,6 +61,17 @@ two outputs as text. Build the project's own check from these, strongest first:
 | Public shapes: types, routes, API, schema, sentences | Dump both and compare |
 | What the app writes: rows, jobs, cache, cookies | The same operations, then compare what was written |
 | Whether the tests guard the changed lines | Make one small slip at a time in each changed line; a test or an answer must notice |
+
+Mark each commit of `reshaped` with how strongly it is shown the same, in its message:
+
+| Mark | Means | Lands |
+| --- | --- | --- |
+| proven | A replayable step gives it byte for byte, or the new code is called by nothing | Without review |
+| checked | A hand edit, and the proven check (below) says the same | Without review |
+| risky | Anything else | Goes to a person, as part of the behavior change |
+
+Name the operations in the message too (rename X to Y, extract Z): a person who looks at `reshaped` reads that list,
+not the diff. The list is for reading only; it proves nothing.
 
 Rules:
 - "Changed", "unknown", or "timed out" from any part sends that part to a person.
@@ -89,3 +107,13 @@ On a Rails app with no check yet, an agent given only this skill built a check f
 Two lessons came from those runs. A check that moved only the first and last element missed an off-by-one in the
 middle; a check that ran three commands deep missed a boundary that four commands reached. Both were found only by
 seeding slips, which is why the proof above is not optional.
+
+## Where the method comes from
+
+- Kent Beck, Tidy First?: structure and behavior in separate changes; structure is reversible.
+- The Mikado Method (Ellnestam and Brolund): try the goal, note what it needs, revert, land the leaves.
+- Arlo's Commit Notation and provable refactorings (Belshee, Falco, Bazuzi): mark how strongly a commit is shown safe.
+- Parallel change, or expand and contract: add, switch, remove.
+- Test && commit || revert (Beck) and runnable commit untangling: every step on the way builds and passes.
+- Studies of agent refactoring: agents mix refactorings nobody asked for into fixes, and passing tests miss a
+  share of refactorings that changed behavior.
