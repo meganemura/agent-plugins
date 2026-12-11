@@ -8,6 +8,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 /plugin marketplace add meganemura/agent-plugins
 /plugin install drawio@meganemura
 /plugin install notion@meganemura
+/plugin install reshape@meganemura
 ```
 
 ## プラグイン
@@ -17,6 +18,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 | [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-watch` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、人の保存を見張り、draw.io のマージで消えた値を知らせます。 |
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 | [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページを見張り、人が変えた本文と、人が付けたページコメントを知らせます。 |
+| [reshape](plugins/reshape) | 振る舞いを機械で確かめながらアプリの形を変えるためのスキル集です。`shape-first` は、できあがった変更を、振る舞いが同じと示せるリファクタと、最小の振る舞いの変更に分けます。リファクタはレビューなしでマージし、人は振る舞いの変更だけを読みます。 |
 
 ### drawio
 
@@ -63,6 +65,24 @@ draw.io のようなファイルのマージはありません。
 見張り役のスクリプトは Node.js と `ntn` で動きます。
 トークンは `NOTION_API_TOKEN` か `ntn login` で用意します。
 依存するパッケージはありません。
+
+### reshape
+
+振る舞いを機械で確かめながらアプリの形を変えるためのスキルをまとめたプラグインです。
+今のスキルは `shape-first` の 1 つです。
+
+#### shape-first
+
+エージェントは、まず変更を作り終えます。
+そのあと逆向きに進みます。
+新しい形はそのままにして、振る舞いだけを元に戻し、変更前のコードと同じに動くことを検査で示します。
+このリファクタはレビューなしでマージします。
+残るのは振る舞いの変更だけで、数行のことが多く、人はそこだけを読みます。
+
+スキルはスクリプトを持ちません。
+そのプロジェクトの「同じか」の検査の作り方と、信じる前に検査が止めるべきわざと入れたずれを書いています。
+Rails アプリでの最初の試しでは、43 行の変更のうち人が読んだのは 13 行でした。
+また、テストが見逃した 2 つの断る理由の入れ替わりを、検査が見つけました。
 
 ## 置き場所
 

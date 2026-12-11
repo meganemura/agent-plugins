@@ -1,0 +1,13 @@
+{
+  "name": "reshape",
+  "version": "0.1.0",
+  "description": "Skills for reshaping an app while a machine checks its behavior. shape-first splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads.",
+  "author": {
+    "name": "meganemura",
+    "url": "https://github.com/meganemura"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/meganemura/agent-plugins",
+  "repository": "https://github.com/meganemura/agent-plugins",
+  "keywords": ["refactoring", "review", "behavior", "tidy-first"]
+}
