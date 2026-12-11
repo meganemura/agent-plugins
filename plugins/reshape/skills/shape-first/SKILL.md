@@ -7,48 +7,48 @@ description: Split a finished change into a refactoring that provably keeps beha
 
 Make the change easy, then make the easy change. Here the change is already made. You work backwards from it.
 
-Names: **B** is the code before the change. **H** is the finished change. **S** is H's shape with B's behavior.
-B to S is a refactoring. S to H is the behavior change. A person reads only S to H.
+Names: `before` is the code before the change. `finished` is the finished change. `reshaped` has the shape of `finished` and the behavior of `before`.
+`before` to `reshaped` is a refactoring. `reshaped` to `finished` is the behavior change. A person reads only `reshaped` to `finished`.
 
 ## Steps
 
-1. **Finish H first.** Do not split while you build. The tests pass on H.
-2. **Derive S from H.** Start from H and put B's behavior back, inside H's new shape: the old condition, constant,
+1. **Finish the change first.** Do not split while you build. The tests pass on it.
+2. **Derive `reshaped` from `finished`.** Start from `finished` and put the behavior of `before` back, inside the new shape: the old condition, constant,
    sentence, or callee, in the new place. Do not sort hunks into "structure" and "behavior" by eye; subtract.
-   Aim S at a shape where the behavior change lands in one place: one rule, one transition, one sentence. That is
+   Aim `reshaped` at a shape where the behavior change lands in one place: one rule, one transition, one sentence. That is
    what "readable" means here: the change is local, so a person reads one place and the sameness check asks again
    only what that place reaches.
-3. **New code that nothing calls may stay in S**, when the project can show that nothing calls it and no public
-   shape changes. A new constant, sentence key, route, or public method is a public shape: it goes with H. Then the
+3. **New code that nothing calls may stay in `reshaped`**, when the project can show that nothing calls it and no public
+   shape changes. A new constant, sentence key, route, or public method is a public shape: it goes with `finished`. Then the
    behavior change is the few lines that connect it.
-4. **Check that B and S behave the same** (next section). A part that is not shown the same leaves S and stays in
+4. **Check that `before` and `reshaped` behave the same** (next section). A part that is not shown the same leaves `reshaped` and stays in
    the behavior change.
-5. **Shrink S to H.** Move into S each part of the S-to-H diff that is shown the same on its own. Repeat until
+5. **Shrink the behavior change.** Move into `reshaped` each part of the behavior change that is shown the same on its own. Repeat until
    nothing moves.
-6. **State the intent of S to H** in one to three lines. Find the project's check command and intent file in
+6. **State the intent of `reshaped` to `finished`** in one to three lines. Find the project's check command and intent file in
    AGENTS.md; their names differ from project to project. If the project has none, build them (next section),
    and write their names in AGENTS.md in two sentences. Every changed answer is under an intent line; every
    intent line covers a changed answer. The intent belongs to one change and is emptied after it lands.
-7. **Land S first, then H on top.** S merges without review. When S is too large, split it from the leaves
-   (Mikado): S1, S2, ..., each shown the same and landed in order.
-8. **Record** the lines of the original diff and of S to H, and how many files and subjects S to H touched.
+7. **Land `reshaped` first, then `finished` on top.** `reshaped` merges without review. When `reshaped` is too large, split it from the leaves
+   (Mikado): `reshaped-1`, `reshaped-2`, ..., each shown the same and landed in order.
+8. **Record** the lines of the original diff and of the behavior change, and how many files and subjects the behavior change touched.
    Fewer is a more readable shape.
 
-A change that keeps old and new side by side (a column, stored data, job arguments) lands as add-only in S,
-switch in H, and remove-only later. Check that both versions can read what the other wrote.
+A change that keeps old and new side by side (a column, stored data, job arguments) lands as add-only in `reshaped`,
+switch in `finished`, and remove-only later. Check that both versions can read what the other wrote.
 
 ## The sameness check
 
-S merges without review only when everything the app shows outside is asked of B and of S the same way, and every
+`reshaped` merges without review only when everything the app shows outside is asked of `before` and of `reshaped` the same way, and every
 answer is identical.
 
-The check is project tooling, not part of the change: land it by itself before S, so the trees of S and H stay
-exactly the split of the original change. Run the same check in a scratch checkout of B and in S, and compare the
+The check is project tooling, not part of the change: land it by itself before `reshaped`, so the trees of `reshaped` and `finished` stay
+exactly the split of the original change. Run the same check in a scratch checkout of `before` and in `reshaped`, and compare the
 two outputs as text. Build the project's own check from these, strongest first:
 
 | Seen outside | How to compare |
 | --- | --- |
-| A diff made by a repeatable step (a rename command, a rewrite rule, a safe autocorrect) | Run the step on B again; the result is S, byte for byte |
+| A diff made by a repeatable step (a rename command, a rewrite rule, a safe autocorrect) | Run the step on `before` again; the result is `reshaped`, byte for byte |
 | The domain language (each aggregate's answer in each situation) | An empty intent and a passing check (see the domain-language skill). It does not see facts outside the situation words, such as time, or strings that skip the translation files |
 | Public methods' results and errors | The same generated inputs to old and new code |
 | Public shapes: types, routes, API, schema, sentences | Dump both and compare |
@@ -62,18 +62,18 @@ Rules:
 
 ## Prove the check before you trust it
 
-On a scratch copy of S, each must hold. When a seeded slip passes, the check has not reached that case yet: add
+On a scratch copy of `reshaped`, each must hold. When a seeded slip passes, the check has not reached that case yet: add
 the input or the step that reaches it (a middle element, not only the first and last; one more command in a
 sequence; a record loaded before another change) and run every row again. A check that cannot reach the boundary
 of a changed line proves nothing about that line.
 
 | Seeded change | Expected |
 | --- | --- |
-| A rename and an extracted method only | All in S, nothing for a person |
+| A rename and an extracted method only | All in `reshaped`, nothing for a person |
 | A refactoring plus one new refusal reason | A person reads the condition and its sentence only |
-| A "refactoring" with one slip (< for <=, a default argument, callback order, sort order) | The slip leaves S and goes to a person |
+| A "refactoring" with one slip (< for <=, a default argument, callback order, sort order) | The slip leaves `reshaped` and goes to a person |
 | A change to stored data's shape | Add-only, switch, remove-only |
-| Splitting an aggregate | S splits from the leaves, each part shown the same |
+| Splitting an aggregate | `reshaped` splits from the leaves, each part shown the same |
 
 Record the results in the project, with the size of the original diff and of what a person read.
 
@@ -83,7 +83,7 @@ On a Rails app with no check yet, an agent given only this skill built a check f
 
 | Change | Lines of the original diff | Lines a person read | What the check said |
 | --- | --- | --- | --- |
-| A tidy of every refusal, plus a limit of three re-votes | 43 | 13 (2 in the model, a sentence per locale, a test) | B and S the same byte for byte; the limit only in S to H |
+| A tidy of every refusal, plus a limit of three re-votes | 43 | 13 (2 in the model, a sentence per locale, a test) | `before` and `reshaped` the same byte for byte; the limit only in `reshaped` to `finished` |
 | The same tidy, with two refusals swapped by accident; the tests passed | 30 | 2 (the swap) | The swap changed which reason a person gets, in 503 asked cases |
 
 Two lessons came from those runs. A check that moved only the first and last element missed an off-by-one in the
