@@ -1,7 +1,7 @@
 {
   "name": "reshape",
   "version": "0.1.0",
-  "description": "Skills for reshaping an app while a machine checks its behavior. shape-first splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads.",
+  "description": "Skills for reshaping an app while a machine checks its behavior. shape-first splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads. domain-language builds a project's own check that the words the app says back changed only where a change meant them to.",
   "author": {
     "name": "meganemura",
     "url": "https://github.com/meganemura"

@@ -1,0 +1,106 @@
+---
+name: domain-language
+description: Build, for one project, a deterministic check that keeps the app's domain language whole while agents change it - what each aggregate says back (done, refused with a reason, a decision, the sentence a person reads) in every situation a person can tell apart. This skill ships no script. It says how to write the project's own, and how to prove it works. Use when a project has no such check yet, when you add an aggregate or rule object to it, and before and after any change to the domain model.
+---
+
+# domain-language
+
+Programming is designing a language. An app already speaks one: a room says `ok`, `refuse:voting_closed`,
+`agreed on 5`, and a sentence a person reads. A change made by an agent is safe when that language changed only
+where the change meant it to. Tests sample the language. This check states all of it, by running the app.
+
+Nothing here is copied into a project. You write the project's own check, in the project's language and with its
+own tools (in Rails: plain Ruby run through `bin/rails runner`, no new dependency), small enough to read in one
+sitting. It must decide the same thing every time it runs on the same code: no model call, no clock, no random
+order.
+
+## What you build
+
+1. **Subjects state how they speak.** One short file per aggregate or rule object, in the project's words, with no
+   mechanism in it. For an aggregate: how a fresh one begins, each command a person can give (with the few
+   arguments worth telling apart), what a person can tell apart about it (the *situation*, as words), and how it
+   refuses (error to reason). For a rule object: a closed set of questions and its answer in words. Read as a
+   sentence: "a Room can reveal; people tell apart kind, phase, ...; it refuses with a reason".
+2. **The app is asked everything.** From each beginning, give every command in every situation reached, and
+   record one line per (situation, command): `ok -> <next situation>`, `refuse:<reason>`, or `crash:<error>`.
+   Two subjects in the same situation are asked once. Undo each command before the next (a database savepoint),
+   so one process asks thousands of questions in seconds. A rule object is asked every question of its set.
+3. **Before and after are compared.** Ask the same questions of the last commit (unpacked into a scratch copy,
+   with the working tree's subject files) and of the working tree. Every line whose answer differs is a change
+   to the language.
+4. **The change states its intent first.** A small text file lists what the uncommitted change means to change,
+   one line per part, as facts of the situation and command and the kind of answer before and after
+   (`kind=poker phase=revealed move=revote : ok -> refuse`). A changed line outside every intent line fails. An
+   intent line that covers no changed line fails. Lines of situations nobody can reach any more need no intent
+   when a changed line in a situation both sides reach explains them; report their count. Without such a line
+   they fail. Give the intent a way to say "this line did not exist" (a new command) and "any answer".
+   Intent, new-word and accepted-slip lines belong to one change: say in AGENTS.md to empty them after a commit.
+5. **Words are guarded.** The first token of an answer is a word of the language.
+   - A word the last commit never said needs a line giving its meaning and how it differs from the nearest
+     existing word. When you report it missing, list the words already said from the same situations.
+   - A word said together with a fact it was never said with (a poker-only reason in a contest room) needs a line
+     saying why it still means the same, or another word. Count only facts of the situation (kind, phase), not
+     the command, and only values the last commit already had; otherwise every intended change trips it.
+     Check this even when the change is inside an intent line.
+   - A `crash` answer always fails.
+   - Each reason the code can give has a sentence in every locale; a reason without one is a broken answer. Show
+     a new word together with its meaning and its sentences, so a person can judge all three at once.
+   - The name of a new word is a person's call. Offer one command that renames a word everywhere (code, locales,
+     tests, intent) and fails unless every line is the line it was with the new name.
+6. **The change's own lines are attacked.** In each line the change touched in the domain model, make one small
+   slip at a time (a number off by one, a comparison turned, a condition negated, a symbol swapped for its
+   neighbour) and require that a test or the recorded language notices. An unnoticed slip names what to add. A
+   person may accept one with a written reason. Attack even when no answer changed. Run the tests first and ask
+   the language only for slips the tests miss; skip the attack while other problems stand.
+7. **Structure the language depends on is checked from the source.** If answers are only complete because state
+   moves through one method (a transition table), parse the code and fail when anything else writes that state.
+8. **The verdict is one command and one file.** The command prints each problem as one line that says what to
+   do, and writes the same to a file inside the project (agents lose console output of long runs).
+
+Tell the project's agents about it in AGENTS.md in a few sentences: state the intent first, prefer existing
+words, run the tests and the check before finishing.
+
+## Prove the check before you trust it
+
+A check is done when it stops these, each tried on a scratch copy, and passes a clean tree:
+
+| Seeded mistake | The check must say |
+| --- | --- |
+| Nothing changed | ok, in seconds |
+| A command now refused in one more situation, no intent written | the changed lines, by fact |
+| The same, with the intent written | ok |
+| An intent line for something that did not change | remove the line |
+| A new refusal reason with no meaning line | new word, and the nearest existing words |
+| An existing reason used where it was never said | the word and the new place |
+| A reason whose sentence was deleted from every locale | broken answer for that reason |
+| State written outside its one method | the file and line |
+| A changed line whose off-by-one no test and no answer notices | the slip and what to add |
+| A command that raises an unexpected error | crash, with the situation |
+
+Record the results of this table in the project (a short file), with the size of the language (situations,
+lines) and the time of a full run.
+
+## What goes wrong (learned by doing)
+
+- The situation must include everything a person can tell apart that changes what happens next, and nothing
+  else. Too little and real differences collapse; too much (ids, times) and the walk never ends. Cap unbounded
+  counters in the situation's words (`round3+`).
+- Start from two or three small beginnings, not one large fixture, and bound what grows (two people, two acts).
+- A cap in the situation's words must sit above every threshold the code has. A change that adds a threshold
+  ("three rounds at most") widens the words in the same change, or the new refusal is invisible: one agent's check
+  told rounds apart as `1|2+` and saw a three-round limit only as two stray lines.
+- Walk with an explicit stack, not recursion; nested savepoints get deep.
+- A run that times out has decided nothing. Never count it as "noticed".
+- Before attacking lines, run the tests on the untouched copy. A copy that already fails notices everything.
+- Read and write as UTF-8 whatever the shell's locale (in Ruby: `Encoding.default_external = Encoding::UTF_8` at
+  the top of every script); sentences are part of the language.
+- Compare with the last commit using the working tree's subject files, so both sides get the same questions. A
+  command the last commit does not have is no answer at all, not a crash.
+- Keep answers by a hash of the app's content, and note which source files and which sentences each subject's
+  run loaded. Then a change that reaches no subject is checked in a second, and only the subjects it reaches are
+  asked again. Keeping answers by content is needed from the start (a full run is tens of seconds); the
+  per-subject reach can wait until the check is correct.
+- A rename also touches the check's own subject files; a failed rename puts every file back.
+- Fine-grained intent lines become paperwork. One to three lines per change is the right size; the attack on
+  changed lines gives the strictness.
+- Agents given the same ticket agree on behaviour and disagree on names. Do not try to force a name by rule.
