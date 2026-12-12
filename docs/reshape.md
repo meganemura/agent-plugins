@@ -28,7 +28,8 @@ That client belongs in the review even if the tool reports `checked`.
 We tested a fresh install and an upgrade from reshape 0.4.0 with Claude Code 2.1.346. Updating
 `tydy@meganemura` alone from `84ba3bd` to `490bb2f` brought in the new module extraction guide.
 The installed skill matched the upstream file byte for byte. The [installation test](../test/tydy_plugin.test.mjs)
-checks the dependency and the skill Claude Code actually loads.
+checks the dependency and opens the topic guides linked from the installed skill. Resolve those links
+relative to the upstream skill. The exercises in reshape live in a separate `references/` directory.
 
 ## Why distinguish replay, comparison and proof?
 
@@ -146,8 +147,8 @@ as expected during development.
 
 ### Check a Ruby refactoring through the caller
 
-The [tydy integration test](../test/tydy_examples.rb) exercises seven small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `76f1bf3`](https://github.com/meganemura/tydy/commit/76f1bf3858ffb3b8f47075ead5ff5afa919a3829),
+The [tydy integration test](../test/tydy_examples.rb) exercises eight small projects extracted from
+Markdown. We used Ruby 3.3.6, [tydy revision `548c786`](https://github.com/meganemura/tydy/commit/548c786a881407eb597fad53da3d807051bd42a1),
 Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
 first operation and after every step, including refusal.
 
@@ -155,11 +156,17 @@ first operation and after every step, including refusal.
 | --- | --- |
 | Extract → move → inline local | The room still checks voting first. A vote from an earlier round cannot unlock reveal. Story gains a public predicate |
 | Refused rename → block → retry | The refusal leaves the sources intact. The board still returns the same flags in order, including duplicates |
+| Inspect a routed action → decline the rename → extract its decision | Dispatch through `/reveal` still reaches a public action. The closed-room guard still wins when there are no cards |
 | Rename parameter → make it a keyword | The board still returns the player and score. An old positional caller raises `ArgumentError` |
 | Label one Data constructor call | The round and score stay in the right fields. A positional constructor call still produces the same vote |
 | Extract → use the helper | Both callers sort and deduplicate. A read that would raise during voting stays behind the guard |
 | Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
 | Inspect cases before and after inlining and extracting an alias | The guard still handles `:closed` and only `:paused` reaches the fallback. The alias changes which values `fill-case` reports on this version of Steep |
+
+In the [route exercise](../plugins/reshape/skills/tydy/references/routes.md), `refs` reports a complete
+result with an assumption about `rooms#reveal`. The ordinary rename plan succeeds but leaves that
+string unchanged. A probe that starts with the URL caught both a missing and a private action in
+separate trials. In Rails, use an actual request to cover route recognition and dispatch.
 
 The keyword example deliberately tests two different boundaries. If `Room#record` is public, the second edit
 belongs in the reviewed patch even though tydy reports `checked`. These exercises use plain Ruby.

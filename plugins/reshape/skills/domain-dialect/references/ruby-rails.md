@@ -222,6 +222,8 @@ check how the destination loads. If two state machines happen to share the same 
 [separate their types](../../tydy/references/cases.md) before changing either one.
 
 When a clearer name affects a symbol proc, [expose the receiver](../../tydy/references/rename.md).
+If a route calls an action by name, [keep the action and extract the decision](../../tydy/references/routes.md).
+Exercise the URL with a request test so the router and public visibility are part of the check.
 For a plain Data class, [label one constructor call](../../tydy/references/data-keywords.md) while
 keeping both forms available. For an ordinary method, [require a keyword](../../tydy/references/keyword.md)
 only after identifying the supported callers. A change to a public signature deserves its own review.

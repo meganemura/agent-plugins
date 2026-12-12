@@ -26,20 +26,33 @@ def exercise_step(command, expected)
   raise "unexpected plan #{command}" unless args.take(3) == %w[bundle exec tydy] && !args.include?("--write")
 
   before = snapshot
-  rows = run(*args, expected: expected == :refused ? 1 : 0).lines.map { |line| JSON.parse(line) }
+  # A pattern specifies the reason an operation must be refused.
+  expect_refusal = expected.is_a?(Regexp)
+  rows = run(*args, expected: expect_refusal ? 1 : 0).lines.map { |line| JSON.parse(line) }
   result = rows.last.fetch("result")
   raise "plan changed files" unless before == snapshot
 
   case expected
-  when :refused
+  when Regexp
     reasons = rows.filter_map { |row| row.dig("blocker", "reason") }
-    raise rows.inspect unless result["verdict"] == "refused" && reasons.any? { |r| r.include?("&:done?") }
+    raise rows.inspect unless result["verdict"] == "refused" && reasons.any? { |r| expected.match?(r) }
   when :refs
     raise result.inspect unless result["complete"] && result["references"] == 3
+  when :route_refs, :route_rename
+    # The route must be visible even if the probe itself also triggers a public_send assumption.
+    reasons = rows.filter_map { |row| row.dig("assumption", "reason") }
+    raise rows.inspect unless reasons.any? { |reason| reason.include?("rooms#reveal") }
+    if expected == :route_refs
+      kinds = rows.filter_map { |row| row.dig("reference", "kind") }
+      raise rows.inspect unless result["complete"] && kinds.sort == %w[def signature]
+    else
+      kinds = rows.filter_map { |row| row.dig("edit", "kind") }
+      raise rows.inspect unless result["verdict"] == "renamable" && kinds.sort == %w[def signature]
+    end
   when Hash
     # fill-case can exit 0 with missing symbols. Never turn a query into a write.
     raise rows.inspect unless args[3] == "fill-case" && result == expected
-  else
+  when "checked", "proven"
     raise rows.inspect if rows.any? { |row| row["blocker"] || row["assumption"] }
     if args[3] == "extract-type"
       candidates = rows.filter_map { |row| row["candidate"] }
@@ -53,9 +66,11 @@ def exercise_step(command, expected)
     elsif args[3] == "data-keywords"
       raise "unexpected RBS edit" unless before["sig/game.rbs"] == File.binread("sig/game.rbs")
     end
+  else
+    raise "unknown outcome #{expected.inspect} for #{command}"
   end
   run(RbConfig.ruby, "probe.rb")
-  puts "ok #{command} (#{expected})"
+  puts "ok #{command} (#{expect_refusal ? :refused : expected})"
 end
 
 def exercise(name, expected)
@@ -92,8 +107,12 @@ end
 exercise("move", ["checked", :refs, "checked", "checked"]) do |code|
   raise code unless code.include?("return :no_cards_yet if story.unplayed?")
 end
-exercise("rename", [:refused, "checked", "proven"]) do |code|
+exercise("rename", [/&:done\?/, "checked", "proven"]) do |code|
   raise code unless code.include?("stories.map { _1.at_round_limit? }")
+end
+exercise("routes", [:route_refs, /rooms#reveal/, :route_rename, /rooms#reveal/, "checked"]) do |code, signature|
+  raise code unless code.include?("def reveal\n    reveal_status\n") && code.include?("private def reveal_status")
+  raise signature unless signature.include?("private def reveal_status: () -> Symbol")
 end
 exercise("keyword", ["checked", "checked"]) do |code|
   raise code unless code.include?("room.record(score, by: name)")

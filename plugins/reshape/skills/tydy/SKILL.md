@@ -18,6 +18,8 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
 2. Load the installed **`tydy:tydy`** skill with the Skill tool for command selection, constraints and
    output. Pass the desired change and ask for a plan only, with no writes or commits. Use the full name
    because both plugins provide a skill called `tydy`. Reuse the guide if already loaded.
+   Follow the link for the current operation relative to **that skill's directory**. The links in
+   the exercise table below resolve relative to this skill. Open only the guides needed for this step.
 3. Match the proposed operation to the installed CLI. The guide and the project's gem update independently.
    If they disagree, check the README under `bundle info tydy --path` and the local plan. If the skill
    is unavailable, use that README and the CLI directly. If the CLI or required checker is missing,
@@ -38,6 +40,7 @@ supported operation from the loaded guide and apply the same checks below.
 | A guard digs into another object's data | [Extract the question, move it, inline the local](references/move.md) | The moved query reads only the target’s facts. Guard order stays the same |
 | Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
 | A rename stops at `map(&:done?)` | [Expose the call with block, then retry the rename](references/rename.md) | The iterator yields exactly one value. Callers outside the typed code have been considered |
+| A public action has no direct callers | [Keep the routed name and extract the decision](references/routes.md) | Dispatch from the route and check visibility, guard order and the response |
 | A Data constructor takes easily confused arguments | [Label one call with `data-keywords`](references/data-keywords.md) | Check `Data.define`, the RBS `.members` tuple and both `.new` overloads. Other callers keep both forms |
 | The last positional argument needs a name | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
 | Two concepts share an RBS union | [Expand the alias with `inline-type`, then name one use with `extract-type`](references/cases.md) | Consumers can lose the old alias. Review each `candidate` separately |
@@ -104,10 +107,11 @@ For example, if `refs` reports an untyped `item` receiver of `label`, check the 
 receiving `item` and inspect its callers. If both a product and a shipment can reach it, typing it solely
 as a product would hide a real caller. Preserve both possibilities and plan a narrower edit.
 
-Inspect Rails callbacks, symbol arguments, dynamic sends, templates, scripts and external consumers.
-`--strict` can turn a matching literal into a blocker on a rename. If an assumption remains unresolved,
-keep that step out of the mechanically checked patch. A refused operation may suggest a smaller safe step.
-Plan that step on its own and restart the original plan afterwards.
+`refs` can report `complete: true` with assumptions. Inspect routes, callbacks, symbol arguments,
+dynamic sends, templates, scripts and external consumers. A route such as `"rooms#reveal"` can block
+deletion while an ordinary rename leaves the string unchanged. Try `--strict` to expose the risk.
+If the caller still needs the name, preserve the entry point and plan a smaller change behind it.
+Keep steps with unresolved assumptions out of the mechanically checked patch.
 
 When the task calls for edits and the plan is sound, rerun the same operation with `--write` and a live checker. Use fresh line numbers
 and owners for the next step. A successful write may still break runtime behavior. On failure, isolate

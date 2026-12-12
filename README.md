@@ -91,10 +91,11 @@ The [design record](docs/reshape.md) explains the evidence, trade-offs and earli
 #### Using tydy with reshape
 
 The `/reshape:tydy` skill consults `/tydy:tydy`, checks the commands available in the project and tests the result through real callers.
-The examples cover three decisions.
+The examples cover four decisions.
 
 - Where does the rule belong? [Move a predicate](plugins/reshape/skills/tydy/references/move.md), [reuse a calculation](plugins/reshape/skills/tydy/references/reuse.md) or [move a limit and retire its old owner](plugins/reshape/skills/tydy/references/limit.md).
 - How should callers express it? [Unblock a rename](plugins/reshape/skills/tydy/references/rename.md), [label one Data constructor call](plugins/reshape/skills/tydy/references/data-keywords.md) or [turn a positional argument into a keyword](plugins/reshape/skills/tydy/references/keyword.md).
+- Who still calls this action? [Follow a route and preserve its public method](plugins/reshape/skills/tydy/references/routes.md) even when the checker finds no direct calls.
 - Which states reach the fallback? [Separate two RBS types and inspect a case](plugins/reshape/skills/tydy/references/cases.md).
 
 A successful type check can still leave an old caller broken. Each example names the contract it checks.
@@ -120,7 +121,7 @@ node --test
 The tests of `notion-watch` run the watcher against a fake `ntn`. They never reach Notion.
 
 The [plugin test](test/tydy_plugin.test.mjs) checks the dependency offline.
-With Claude Code and GitHub access, `TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` also installs reshape in a temporary home and checks that it loads the upstream skill.
+With Claude Code and GitHub access, `TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` also installs reshape in a temporary home and checks the upstream skill and its linked guides.
 
 The [reshape tests](test/reshape.test.mjs) execute the examples in the two language references.
 For the full run put Ruby 3.3 with Active Record 8 and sqlite3, and TypeScript 5.9 (`tsc`), on PATH.

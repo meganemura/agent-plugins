@@ -45,6 +45,14 @@ test('installing reshape also loads the Ruby operation guide', {
     assert.ok(plugin?.enabled && !plugin.errors?.length, JSON.stringify(plugin));
   }
   const { installPath } = installed.find(entry => entry.id === 'tydy@meganemura');
-  assert.match(readFileSync(join(installPath, 'tydy/SKILL.md'), 'utf8'), /^name: tydy$/m);
+  const skillDir = join(installPath, 'tydy');
+  const skill = readFileSync(join(skillDir, 'SKILL.md'), 'utf8');
+  assert.match(skill, /^name: tydy$/m);
+  // Follow the installed guide so a new topic needs no matching list in reshape.
+  const topics = [...skill.matchAll(/\]\((references\/[\w-]+\.md)(?:#[^)]*)?\)/g)];
+  assert.ok(topics.length, 'expected links to the operation guides');
+  for (const [, path] of topics) {
+    assert.ok(readFileSync(join(skillDir, path), 'utf8').trim(), `empty guide: ${path}`);
+  }
   assert.match(claude('details', 'tydy@meganemura'), /Skills \(1\)\s+tydy\b/);
 });

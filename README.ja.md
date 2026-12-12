@@ -116,10 +116,11 @@ Ruby と RBS を使うプロジェクトでリファクタリングを進める�
 #### reshape で tydy を使う
 
 `/reshape:tydy` は `/tydy:tydy` を参照し、プロジェクトで使える操作を確認して、実際の呼び出し元から結果を確かめます。
-3つの判断を実例で扱います。
+4つの判断を実例で扱います。
 
 - ルールをどこに置くか。[判定を移す](plugins/reshape/skills/tydy/references/move.md)、[重複する計算をまとめる](plugins/reshape/skills/tydy/references/reuse.md)、[上限を移して元のクラスを削除する](plugins/reshape/skills/tydy/references/limit.md)。
 - 呼び出し側でどう表現するか。[改名を妨げる記法を解消する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[位置引数をキーワード引数に変える](plugins/reshape/skills/tydy/references/keyword.md)。
+- アクションを誰が呼んでいるか。直接の呼び出しが見つからなくても、[ルートから呼ばれる公開メソッドを残す](plugins/reshape/skills/tydy/references/routes.md)。
 - どの状態が `else` に到達するか。[RBS の型を分けて分岐を調べる](plugins/reshape/skills/tydy/references/cases.md)。
 
 型検査が通っても古い呼び出し方が使えなくなることがあります。
@@ -148,7 +149,7 @@ node --test
 `notion-watch` のテストは、偽物の `ntn` に対して見張り役を動かします。Notion には接続しません。
 
 [プラグインのテスト](test/tydy_plugin.test.mjs)は依存関係をオフラインで確認します。
-Claude Code が使えて GitHub に接続できる環境では、`TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` で一時的なホームディレクトリに reshape を入れ、tydy 本家のスキルが読み込まれることも確認できます。
+Claude Code が使えて GitHub に接続できる環境では、`TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` で一時的なホームディレクトリに reshape を入れ、tydy 本家のスキルとそこからリンクされたガイドが読めることも確認できます。
 
 [reshape のテスト](test/reshape.test.mjs)は、両言語のリファレンスに掲載したコードを直接実行します。
 すべての検査には Ruby 3.3、Active Record 8、sqlite3、TypeScript 5.9（`tsc`）を使います。
