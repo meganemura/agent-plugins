@@ -25,13 +25,13 @@ dialect. This check states all of it, by running the app.
 - When the framework's grammar and the domain disagree, the domain's word wins the name and the framework keeps
   the shape (`reveal!`, not `update_status`).
 
-Which form says what, with code and the traps of each language:
+How to write code in the dialect, with the forms each language already has and the names to avoid:
 
 - Ruby and Rails: [references/ruby-rails.md](references/ruby-rails.md)
 - TypeScript: [references/typescript.md](references/typescript.md)
 
-Read the one for the project before you name a new word or write a subject file. In another language, make
-the same table first: what the domain says, the slot the language has for it, and what the check reads there.
+Read the one for the project before you write or review domain code. In another language, make the same
+table first: what you want to say, and the form the language already has for it.
 
 Nothing here is copied into a project. You write the project's own check, in the project's language and with its
 own tools (in Rails: plain Ruby run through `bin/rails runner`, no new dependency), small enough to read in one

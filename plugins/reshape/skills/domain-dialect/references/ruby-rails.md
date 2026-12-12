@@ -1,27 +1,88 @@
-# The dialect in Ruby and Rails
+# Writing the dialect in Ruby and Rails
 
-Read this when the project is Ruby, with or without Rails. It says which slot of the language holds each
-kind of domain word, and what the check reads from that slot. The first seven rows were used in the Rails app
-this skill was developed on. The last three come from typed Ruby work and were not run through the check.
+Read this when you write or review domain code in a Ruby project. The aim is code a person of the domain can
+read aloud: every name is the domain's word, and every piece of grammar is Ruby's or Rails's own, used with
+the meaning its readers already know.
 
-## Which form says what
+## The same rule, twice
 
-| The domain says | Say it with | Not with | The check reads |
-| --- | --- | --- | --- |
-| A person does something to the thing | A method on the aggregate, named by the domain's verb. It raises when it refuses, so it ends in `!`: `room.reveal!` | `update(phase: "revealed")`, a `RoomPhaseUpdater`, a callback | One line per command and situation: `ok` |
-| "No, because ..." | One error class per aggregate that carries a reason symbol: `raise Refused.new(:voting_closed)` | An error class per reason, `false`, `nil`, a message string | `refuse:voting_closed` |
-| The sentence the page shows for a refusal (the error message) | An I18n key in the locale files, named as the reason symbol is: `en.refusals.voting_closed`. Every locale has the same keys | A string in the code, a sentence built from parts | One line per reason and locale: the sentence itself |
-| Where the thing is in its life | One constant table of transitions and one `transition!` that reads it | Writes to the column from many methods | The source rule "only `transition!` writes `phase`" |
-| A yes or no question | A `?` method that returns `true` or `false`: `room.open?` | A `?` method that returns an object or `nil` | A fact that tells situations apart: `open=yes` |
-| A decision with more than two answers | A rule object that takes plain facts and answers in a domain word: `PokerRound#outcome` gives `:agreed` or `:split` | A private method in a controller, a pair of booleans | One line per input: `agreed on 5` |
-| A fixed set of kinds | A frozen constant list, with the value stored as the word itself: `Card::FACES`, `"coffee"` | A magic integer, a number column that cannot hold `?` | Every member appears as an input |
-| An id, or a number with a unit or a range | A `Data.define` value that refuses a bad value in `initialize` | A bare `Integer` or `String` handed around | A refused construction is a line too |
-| The same shape for each kind | A `Hash` constant keyed by the kind, read in one place | `define_method` in a loop, `method_missing`, `send("#{kind}_rule")` | The word is in the source, so the source rules can find it |
-| Something happened | A name in the past tense, recorded as a row: `score_submitted` | A chain of callbacks | A fact after the command: `events=score_submitted` |
+In the framework's words:
+
+```ruby
+def reveal
+  room = Room.find(params[:id])
+  act = room.acts.where(position: room.current_position).first
+  if room.status == 1 && act.estimates.where(round: act.round).count > 0
+    room.update(status: 2)
+    redirect_to room
+  else
+    redirect_to room, alert: "Cannot reveal"
+  end
+end
+```
+
+In the dialect:
+
+```ruby
+def reveal!
+  refuse :already_revealed if revealed?
+  refuse :no_cards_yet if current_story.cards.none?
+  transition! :revealed
+end
+```
+
+The second has no new mechanism. It has a `?` method, a `!` method, an association with the domain's name,
+`none?` from Enumerable, and three domain words.
+
+## Where a domain word goes
+
+| You want to say | Ruby and Rails already have | Reads as |
+| --- | --- | --- |
+| The thing is in a state | `enum`, a `?` method | `room.voting?` |
+| The things that are in a state | A scope | `room.stories.open` |
+| A part of the thing, by its role | An association with `class_name` or a scope | `room.host`, `contest.finalists` |
+| A person does something | A method named by the domain's verb, with `!` when it raises | `room.reveal!` |
+| Who, what, and with what | Keyword arguments | `room.record_estimate!(by: aki, card: Card["8"])` |
+| "No, because ..." | One error class that carries a reason symbol | `refuse :voting_closed` |
+| A fixed set of words | A frozen constant | `Card::FACES`, `Room::TRANSITIONS` |
+| A value with its own rules | `Data.define`, with `[]` to make one | `Card["coffee"]`, `Points[5]` |
+| One value is more than another | `Comparable` | `high > low`, `cards.max`, `points.clamp(low, high)` |
+| A question about many things | Enumerable | `cards.all?(&:number?)`, `cards.tally`, `cards.minmax` |
+| A decision with several answers | A small object, and `case/in` to read it | `in { agreed: points }` |
+| A span of time or a count | ActiveSupport durations, a range | `VOTING_WINDOW = 2.minutes`, `(1..MAX_ROUNDS)` |
+| The same question, asked of the owner | `delegate` | `delegate :open?, to: :current_story, prefix: :story` |
 
 ## The forms, as code
 
-A command, a refusal, and the table of the thing's life:
+### States and collections
+
+```ruby
+class Room < ApplicationRecord
+  enum :phase, { lobby: "lobby", voting: "voting", revealed: "revealed", finished: "finished" },
+    instance_methods: false
+
+  has_many :stories, -> { order(:position) }
+  has_many :participants
+  belongs_to :host, class_name: "Participant"
+
+  def voting? = phase == "voting"
+  def revealed? = phase == "revealed"
+end
+
+class Story < ApplicationRecord
+  has_many :cards
+  scope :open, -> { where(closed_at: nil) }
+  scope :estimated, -> { where.not(agreed_points: nil) }
+end
+
+room.stories.open.estimated
+Room.voting.where(host: aki)
+```
+
+`enum` gives `Room.voting` and stores the word itself. It also gives `room.voting!`, which writes the column
+with no rule asked. `instance_methods: false` leaves that out, and the state moves only through the commands.
+
+### Commands
 
 ```ruby
 class Room < ApplicationRecord
@@ -30,7 +91,7 @@ class Room < ApplicationRecord
 
     def initialize(reason)
       @reason = reason
-      super(I18n.t(reason, scope: :refusals))
+      super(reason.to_s)
     end
   end
 
@@ -40,11 +101,19 @@ class Room < ApplicationRecord
     revealed: [ :voting, :finished ]
   }.freeze
 
-  def reveal!
+  def record_estimate!(by:, card:)
     with_lock do
-      refuse :already_revealed if revealed?
-      refuse :story_not_open unless story_open?
-      transition! :revealed
+      refuse :voting_closed unless voting?
+      refuse :not_in_room unless by.in?(participants)
+      current_story.cards.create!(participant: by, face: card.face)
+    end
+  end
+
+  def revote!
+    with_lock do
+      refuse :too_many_rounds if current_story.round >= MAX_ROUNDS
+      current_story.next_round!
+      transition! :voting
     end
   end
 
@@ -59,75 +128,87 @@ class Room < ApplicationRecord
 end
 ```
 
-A reason and its sentences:
+Each guard is one line that reads "refuse this, unless that". The rule and its word sit side by side, so a
+person can check the rule without reading the rest.
 
-```yaml
-# config/locales/en.yml
-en:
-  refusals:
-    already_revealed: The cards are already on the table.
-# config/locales/ja.yml
-ja:
-  refusals:
-    already_revealed: カードはもう公開されています。
+### Values
+
+```ruby
+class Card < Data.define(:face)
+  include Comparable
+
+  FACES = %w[0 1 2 3 5 8 13 ? coffee].freeze
+
+  def self.[](face) = new(face: face.to_s)
+
+  def initialize(face:)
+    raise ArgumentError, "no such card: #{face}" unless FACES.include?(face)
+    super
+  end
+
+  def number? = face.match?(/\A\d+\z/)
+  def unsure? = face == "?"
+  def break? = face == "coffee"
+  def points = number? ? Integer(face) : nil
+  def <=>(other) = number? && other.number? ? points <=> other.points : nil
+  def to_s = face
+end
+
+Card["8"] > Card["5"]        # => true
+Card["coffee"].break?        # => true
+[ Card["3"], Card["13"] ].max # => Card["13"]
 ```
 
-A rule object. It takes values, touches no database, and answers in the domain's words:
+### Rules
+
+A rule takes values and answers in the domain's words. Enumerable carries most of the sentence:
 
 ```ruby
 class PokerRound
   def initialize(cards) = @cards = cards
 
   def outcome
-    return :waiting if @cards.empty?
-    numbers = @cards.reject(&:unsure?).map(&:points).uniq
-    numbers.one? ? :agreed : :split
+    return { waiting: true } if @cards.empty?
+    return { break: true } if @cards.any?(&:break?)
+
+    low, high = @cards.select(&:number?).minmax
+    low == high ? { agreed: low.points } : { split: low.points..high.points }
   end
+end
+
+case PokerRound.new(cards).outcome
+in { agreed: points } then story.agree_on!(points)
+in { split: range }   then room.discuss!(range)
+in { break: true }    then room.pause!
+in { waiting: true }  then nil
 end
 ```
 
-A value that cannot be wrong:
+## Keep the meaning Ruby readers already know
 
-```ruby
-Points = Data.define(:value) do
-  def initialize(value:)
-    raise ArgumentError, "points are 0 to 100" unless (0..100).cover?(value)
-    super
-  end
-end
-```
+A dialect uses the host's grammar. It does not give that grammar a second meaning.
 
-## How to choose
+- `!` means "this method raises" (`save!` beside `save`), or "this one changes the receiver" beside one that
+  does not. A command has it because it raises `Refused`. It never means "this is a command".
+- `?` returns `true` or `false`, and asks without changing anything.
+- A scope returns a relation, so it chains. A scope that returns an array or `nil` breaks the sentence.
+- `==`, `<=>` and `hash` agree with each other. `Data` and `Comparable` keep that for you.
+- `to_s` is for a person and `inspect` is for a developer.
+- A keyword names the role of the argument (`by:`, `card:`), not its type (`participant_id:`).
 
-- `!` keeps the meaning Ruby and Rails readers already give it: this method raises (`save!` beside `save`).
-  A command gets it because it raises `Refused`. A method that cannot raise, such as a question or a rule
-  object's answer, does not get it. `!` never means "this one is a command" or "this one writes".
+## Words that are not the domain's
 
-- A new refusal is a new symbol and a new sentence in every locale. It is never a new class, and never a
-  reuse of a nearby symbol whose sentence is almost right.
-- Name the reason by what is true of the thing (`voting_closed`), not by what the caller did wrong
-  (`invalid_request`) and not by the mechanism (`validation_failed`).
-- A new reason shares a part of its name with the reasons of its family (`story_not_open`, `story_no_cards`).
-  Three agents given one ticket chose three names. The name is the one thing a person decides.
-- Keep `ActiveRecord` validations for the shape of data (presence, length). A rule of the domain that a person
-  would say aloud goes through the command and the refusal, so the check and the page say the same word.
-- A controller rescues the one error class and shows `error.message`. It asks no question of its own.
-- A rule object takes what it needs as arguments. A rule that reads the database cannot be asked every
-  question in seconds.
+| Instead of | Say |
+| --- | --- |
+| `RoomManager`, `EstimateService`, `RevealProcessor` | The thing and its verb: `room.reveal!` |
+| `process`, `handle`, `execute`, `perform` | The domain's verb |
+| `status`, `type`, `data`, `info`, `flag` | The domain's noun: `phase`, `kind`, `card` |
+| `update(phase: "revealed")` from a controller | `reveal!` |
+| `where(closed_at: nil)` outside the model | `Story.open` |
+| `reveal!(true)`, `reveal!(force: true)` | A second verb: `force_reveal!` |
+| `status == 2`, `kind == "poker"` | `revealed?`, `poker?` |
+| `cards.map(&:points).compact.uniq.size == 1` in a view | `round.agreed?` |
+| `define_method`, `method_missing`, a class-level mini-language | A plain `def` and a constant |
 
-## What Ruby does that you must know
-
-- A method made by `define_method`, `class_eval` with a string, or `method_missing` has no `def` in the source.
-  A search does not find the word, and a rule that reads the source with Prism does not see the write.
-- `Data#with` runs `initialize`, so a check written there holds. It does not go through `new`, so making `new`
-  private does not close that door (Ruby 3.3.6).
-- Steep 2.1.0 does not type-check `case/in`. Where the types guard a set of words, end
-  the `case` with `else raise`, and let the check ask every member.
-- A reason is compared as a symbol. `"voting_closed"` and `:voting_closed` are different words to Ruby, and
-  the check prints both the same. Convert at the edge (`to_sym`) and nowhere else.
-- I18n falls back to another locale without a word. Ask each locale with `fallback: false` and
-  `raise: true`, so a missing sentence is a line that crashes and not a sentence in the wrong language.
-- Under a locale with no `LANG`, Ruby reads files as US-ASCII and a Japanese sentence breaks the check. Set
-  `Encoding.default_external = Encoding::UTF_8` at the top of the check.
-- The check walks commands inside a transaction and rolls each step back (`requires_new: true` gives a
-  savepoint). A command that starts a thread, or commits on a second connection, escapes it.
+When the code needs a word the domain does not have yet, stop and ask for the word. A name made of framework
+words (`RoomStateTransitionValidator`) is a sign that the domain word is missing.

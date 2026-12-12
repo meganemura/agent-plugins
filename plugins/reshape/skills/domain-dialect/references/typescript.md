@@ -1,136 +1,210 @@
-# The dialect in TypeScript
+# Writing the dialect in TypeScript
 
-Read this when the project is TypeScript. It says which slot of the language holds each kind of domain word,
-and what the check reads from that slot. These forms come from TypeScript's own grammar and compile under
-`strict` (TypeScript 5.9.3). This skill's check was developed on a Rails app, so no row here was run through a finished check
-yet: prove yours with the table in SKILL.md before you trust it.
+Read this when you write or review domain code in a TypeScript project. The aim is code a person of the
+domain can read aloud: every name is the domain's word, and every piece of grammar is TypeScript's own, used
+with the meaning its readers already know. In TypeScript the types can say a large part of the domain, so a
+wrong sentence often does not compile.
 
-The compiler already holds a part of the dialect: which words exist. It does not hold where each word is
-said. `tsc` passes when a command starts to refuse in one more situation. The check still runs the app.
+The code here compiles under `strict` with TypeScript 5.9.3. It was not yet used on a real project through
+this skill.
 
-## Which form says what
+## The same rule, twice
 
-| The domain says | Say it with | Not with | The check reads |
-| --- | --- | --- | --- |
-| A person does something to the thing | A function named by the domain's verb that returns what happened: `reveal(room)` | `updateRoom(room, { phase })`, a setter | One line per command and situation: `ok` |
-| "No, because ..." | A returned member of a union with a literal reason: `{ ok: false, reason: "voting_closed" }` | `throw new Error("...")`, `null`, `false` | `refuse:voting_closed` |
-| The sentence the page shows for a refusal (the error message) | One object per locale, keyed by the reason, held to the reasons with `satisfies Record<Reason, string>` | A string beside the `return`, a key built with `+` | One line per reason and locale |
-| Where the thing is in its life | One `as const` table of transitions, the phase type taken from it, and one function that reads it | Assignments to `room.phase` in many functions | The source rule "only `transition` makes a phase" |
-| A decision with more than two answers | A union with a `kind` field, read by a `switch` that ends in `never` | Optional fields, a pair of booleans | One line per input: `agreed on 5` |
-| A fixed set of kinds | `const FACES = [...] as const` and `type Face = (typeof FACES)[number]` | `enum`, a bare `string` | Every member appears as an input |
-| An id, or a number with a unit or a range | A branded type with one function that makes it | A bare `string` or `number`, a cast with `as` | A refused construction is a line too |
-| The same shape for each kind | An object keyed by the kind, held with `satisfies Record<Kind, Rule>` | A `Proxy`, a decorator, a key built from strings | The word is in the source, so the source rules can find it |
-| Data from outside | One function at the edge that turns `unknown` into a domain value or a refusal | `as Room` on parsed JSON | A line per bad input |
-
-## The forms, as code
-
-Words, a refusal, and the table of the thing's life:
+In the framework's words:
 
 ```ts
-const REASONS = ["already_revealed", "story_not_open", "illegal_transition", "points_out_of_range"] as const;
-type Reason = (typeof REASONS)[number];
-
-type Outcome<T> = { ok: true; value: T } | { ok: false; reason: Reason };
-const refuse = (reason: Reason): { ok: false; reason: Reason } => ({ ok: false, reason });
-
-const TRANSITIONS = {
-  lobby: ["voting"],
-  voting: ["revealed"],
-  revealed: ["voting", "finished"],
-  finished: [],
-} as const;
-type Phase = keyof typeof TRANSITIONS;
-
-type Room = { readonly phase: Phase; readonly storyOpen: boolean };
-
-function transition(room: Room, to: Phase): Outcome<Room> {
-  const next: readonly Phase[] = TRANSITIONS[room.phase];
-  return next.includes(to) ? { ok: true, value: { ...room, phase: to } } : refuse("illegal_transition");
-}
-
-function reveal(room: Room): Outcome<Room> {
-  if (room.phase === "revealed") return refuse("already_revealed");
-  if (!room.storyOpen) return refuse("story_not_open");
-  return transition(room, "revealed");
-}
-```
-
-A reason and its sentences. A reason with no sentence does not compile:
-
-```ts
-const en = {
-  already_revealed: "The cards are already on the table.",
-  story_not_open: "This story is not open.",
-  illegal_transition: "The room cannot do that now.",
-  points_out_of_range: "Points are 0 to 100.",
-} satisfies Record<Reason, string>;
-```
-
-A decision, and a reader that the compiler holds to every answer:
-
-```ts
-type RoundOutcome = { kind: "waiting" } | { kind: "agreed"; on: number } | { kind: "split"; low: number; high: number };
-
-function say(outcome: RoundOutcome): string {
-  switch (outcome.kind) {
-    case "waiting":
-      return "waiting";
-    case "agreed":
-      return `agreed on ${outcome.on}`;
-    case "split":
-      return `split ${outcome.low} to ${outcome.high}`;
-    default: {
-      const missed: never = outcome;
-      return missed;
-    }
+async function reveal(req: Request, res: Response) {
+  const room = await db.rooms.findById(req.params.id);
+  const item = room.items[room.currentIndex];
+  if (room.status === 1 && item.estimates.filter((e: any) => e.round === item.round).length > 0) {
+    await db.rooms.update(room.id, { status: 2 });
+    res.redirect(`/rooms/${room.id}`);
+  } else {
+    res.status(400).send("Cannot reveal");
   }
 }
 ```
 
-A value that cannot be wrong:
+In the dialect:
 
 ```ts
-type Points = number & { readonly __brand: "Points" };
-
-function points(value: number): Outcome<Points> {
-  return Number.isInteger(value) && value >= 0 && value <= 100
-    ? { ok: true, value: value as Points }
-    : refuse("points_out_of_range");
+function reveal(room: VotingRoom): RevealedRoom | Refusal {
+  if (room.story.cards.length === 0) return refuse("no_cards_yet");
+  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
 }
 ```
 
-`points` holds the one `as` of the type. The source rule of the check is "no other file casts to `Points`".
+The second has no new mechanism. The type of the argument says the room is voting, the return type says what
+can come back, and the three names are the domain's.
 
-## How to choose
+## Where a domain word goes
 
-- A new refusal is a new member of `REASONS` and a new sentence in every locale. The compiler then names each
-  reader that does not know the word yet.
-- Return a refusal the domain expects. Throw only for what no person caused: a bug, a lost connection. A
-  `catch` gets `unknown`, so a thrown reason has left the types.
-- Name the reason by what is true of the thing (`voting_closed`), not by what the caller did wrong
-  (`invalid_request`) and not by the mechanism (`validation_failed`).
-- One spelling for a word in every layer. If the database says `voting_closed`, the union says
-  `"voting_closed"`, and no mapper turns it into `VotingClosed`.
-- Keep the decision in a function of plain values. A function that awaits the database cannot be asked every
-  question in seconds.
-- A class is fine where the framework has one. The rule is the same: the method is the domain's verb, and what
-  it returns is one of the words.
+| You want to say | TypeScript already has | Reads as |
+| --- | --- | --- |
+| A fixed set of words | An `as const` list and the union taken from it | `type Face = (typeof FACES)[number]` |
+| The thing is in a state | A union of object types with a literal `phase` | `VotingRoom \| RevealedRoom` |
+| A question that the compiler remembers | A type predicate | `isNumber(card)` narrows to `NumberCard` |
+| A person does something | A function named by the domain's verb, typed by the states it joins | `reveal(room: VotingRoom): RevealedRoom \| Refusal` |
+| Who, what, and with what | One object parameter with named roles | `recordEstimate(room, { by: aki, card })` |
+| "No, because ..." | A returned value with a literal reason | `refuse("voting_closed")` |
+| A decision with several answers | A union with a `kind`, read by a `switch` | `{ kind: "agreed", on: 5 }` |
+| The same shape for each word | An object held with `satisfies Record<Word, ...>` | `SENTENCES` |
+| A question about many things | Array methods with named predicates | `cards.every(isNumber)`, `cards.some(isBreak)` |
+| A word built from words | A template literal type | `` type EventName = `story_${"opened" \| "agreed"}` `` |
 
-## What TypeScript does that you must know
+## The forms, as code
 
-- Types are gone when the code runs. A reason that arrives from JSON, a database or another service is any
-  string. Check it at the edge against `REASONS`, the same list the type comes from.
-- `as`, `any`, `!` and `@ts-expect-error` let a word past the compiler. Count them in the source rules of the
-  check, keep the count in a file, and let it only go down.
-- A `switch` with no `never` in its `default` stays green when a member is added. So does an `if` chain.
-- `enum`, `namespace` and constructor parameter properties are not erasable syntax. Node's type stripping
-  refuses them, and `erasableSyntaxOnly` (TypeScript 5.8) makes the compiler refuse them too. An `as const`
-  list says the same set.
-- `satisfies` (TypeScript 4.9) checks an object against a type and keeps its literal types. A type annotation
-  (`const en: Record<Reason, string>`) replaces the object's own type, so its literal values are lost.
-- An object type takes extra keys from a variable without a word. A sentence for a reason that no longer
-  exists stays in a locale unless the check compares the keys with `REASONS` when it runs.
-- `readonly` holds only in the types. The check asks the app after each command, so a write that slipped past
-  a cast still shows as a changed line.
-- Run each question on a fresh copy of the state, or inside a transaction that rolls back. Module state
-  (a cache, a singleton) carries one question's answer into the next.
+### Words and values
+
+```ts
+const FACES = ["0", "1", "2", "3", "5", "8", "13", "?", "coffee"] as const;
+type Face = (typeof FACES)[number];
+type NumberFace = Exclude<Face, "?" | "coffee">;
+
+type Card = { readonly face: Face };
+type NumberCard = { readonly face: NumberFace };
+
+const card = (face: Face): Card => ({ face });
+const isNumber = (c: Card): c is NumberCard => c.face !== "?" && c.face !== "coffee";
+const isBreak = (c: Card): boolean => c.face === "coffee";
+const pointsOf = (c: NumberCard): number => Number(c.face);
+
+card("8");
+// card("7") does not compile: "7" is not a Face.
+```
+
+### States
+
+Each state is a type of its own, and holds only what is true in that state:
+
+```ts
+type Story = { readonly title: string; readonly round: number; readonly cards: readonly Card[] };
+
+type LobbyRoom = { readonly phase: "lobby" };
+type VotingRoom = { readonly phase: "voting"; readonly story: Story };
+type RevealedRoom = { readonly phase: "revealed"; readonly story: Story; readonly outcome: Outcome };
+type Room = LobbyRoom | VotingRoom | RevealedRoom;
+```
+
+A revealed room has an outcome. A lobby has no story to ask about. Nobody writes `room.outcome!`.
+
+### Decisions
+
+```ts
+type Outcome =
+  | { readonly kind: "waiting" }
+  | { readonly kind: "break" }
+  | { readonly kind: "agreed"; readonly on: number }
+  | { readonly kind: "split"; readonly low: number; readonly high: number };
+
+function outcomeOf(cards: readonly Card[]): Outcome {
+  if (cards.length === 0) return { kind: "waiting" };
+  if (cards.some(isBreak)) return { kind: "break" };
+
+  const points = cards.filter(isNumber).map(pointsOf);
+  const low = Math.min(...points);
+  const high = Math.max(...points);
+  return low === high ? { kind: "agreed", on: low } : { kind: "split", low, high };
+}
+
+function say(outcome: Outcome): string {
+  switch (outcome.kind) {
+    case "waiting":
+      return "waiting for cards";
+    case "break":
+      return "time for a break";
+    case "agreed":
+      return `agreed on ${outcome.on}`;
+    case "split":
+      return `split from ${outcome.low} to ${outcome.high}`;
+    default:
+      return outcome satisfies never;
+  }
+}
+```
+
+`cards.filter(isNumber)` gives `NumberCard[]`, so `pointsOf` needs no check. A new kind of outcome stops the
+build at `say` until someone gives it words.
+
+### Commands and refusals
+
+```ts
+const REASONS = ["voting_closed", "no_cards_yet", "too_many_rounds", "not_in_room"] as const;
+type Reason = (typeof REASONS)[number];
+type Refusal = { readonly refused: Reason };
+
+const refuse = (reason: Reason): Refusal => ({ refused: reason });
+const isRefusal = (x: object): x is Refusal => "refused" in x;
+
+const MAX_ROUNDS = 3;
+
+function reveal(room: VotingRoom): RevealedRoom | Refusal {
+  if (room.story.cards.length === 0) return refuse("no_cards_yet");
+  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
+}
+
+function revote(room: RevealedRoom): VotingRoom | Refusal {
+  if (room.story.round >= MAX_ROUNDS) return refuse("too_many_rounds");
+  const { outcome, ...rest } = room;
+  return { ...rest, phase: "voting", story: { ...room.story, round: room.story.round + 1, cards: [] } };
+}
+
+function recordEstimate(room: Room, { by, card }: { by: Participant; card: Card }): VotingRoom | Refusal {
+  if (room.phase !== "voting") return refuse("voting_closed");
+  if (!by.inRoom) return refuse("not_in_room");
+  return { ...room, story: { ...room.story, cards: [...room.story.cards, card] } };
+}
+
+type Participant = { readonly name: string; readonly inRoom: boolean };
+```
+
+Each guard is one line that reads "if this, refuse with that". `reveal` takes a `VotingRoom`, so "reveal a
+lobby" is not a refusal to write. It is a call that does not compile. Where the state is not known until the
+code runs, as in `recordEstimate`, the guard and its word say it.
+
+### One table per word
+
+```ts
+const SENTENCES = {
+  voting_closed: "Voting is closed.",
+  no_cards_yet: "Nobody has played a card yet.",
+  too_many_rounds: "This story has had its three rounds.",
+  not_in_room: "You are not in this room.",
+} satisfies Record<Reason, string>;
+```
+
+A reason with no sentence does not compile. The same form holds a rule, a price, or a next state per word.
+
+## Keep the meaning TypeScript readers already know
+
+A dialect uses the host's grammar. It does not give that grammar a second meaning.
+
+- A function that starts with `is` returns a boolean and changes nothing. When it can narrow, write the
+  type predicate.
+- A thrown error is for what no person caused: a bug, a lost connection. A refusal the domain expects is a
+  returned value, so the caller's types hold it.
+- `readonly` data and a returned new value. A command that changes its argument cannot be read as a sentence
+  about before and after.
+- `async` belongs to the edge that loads and saves. A rule or a command of plain values is asked without
+  `await`.
+- A literal union for a set of words, not `enum`: the word in the code is the word in the data, and Node's
+  type stripping runs it.
+- One spelling for a word in every layer. If the data says `voting_closed`, the code does not say
+  `VotingClosed`.
+
+## Words that are not the domain's
+
+| Instead of | Say |
+| --- | --- |
+| `RoomManager`, `EstimateService`, `RevealHandler` | The verb as a function: `reveal(room)` |
+| `process`, `handle`, `execute`, `run` | The domain's verb |
+| `status`, `type`, `data`, `info`, `flag` | The domain's noun: `phase`, `kind`, `card` |
+| `status === 2`, `type === "poker"` | A literal the domain says: `phase === "revealed"` |
+| `reveal(room, true)` | A second verb, or a named role: `forceReveal(room)` |
+| `outcome?: number` and `agreed: boolean` on one type | A union with a `kind` |
+| `string` for an id, a face, a reason | The literal union or the branded type |
+| `as Room`, `any`, `room.outcome!` | A type predicate, or a state type that has the field |
+| A decorator, a `Proxy`, a key built with `+` | A plain function and an `as const` table |
+
+When the code needs a word the domain does not have yet, stop and ask for the word. A name made of framework
+words (`RoomStateTransitionValidator`) is a sign that the domain word is missing.

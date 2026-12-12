@@ -60,7 +60,7 @@ A DSL invents a language, and a domain language is what people say to each other
 
 The skill ships no script. It lists what to build, ten seeded mistakes the check must stop before anyone trusts it, and what went wrong in earlier builds. In a first run on a Rails app, two agents that had only this skill each wrote a check of about 1,000 lines. Each check asked the whole dialect in under 30 seconds and stopped three mistakes seeded by someone else.
 
-Two references come with the skill, one for Ruby and Rails and one for TypeScript. Each one lists which form of the language says each kind of domain word (a command, a refusal, a sentence, a state, a decision, a value), with code and the traps of that language. The TypeScript forms compile under `strict` and were not yet run through a finished check.
+Two references come with the skill, one for Ruby and Rails and one for TypeScript. Each one shows how to write domain code in the dialect: which form the language already has for each thing the domain says (a state, a command, a refusal, a value, a decision), the same rule written in the framework's words and in the dialect, and the names that are not the domain's. The Ruby code ran and the TypeScript code compiles under `strict`.
 
 ## Layout
 
