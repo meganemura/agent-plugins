@@ -19,7 +19,8 @@ def run(*command, expected: 0)
 end
 
 def snapshot
-  Dir["{lib,sig}/**/*"].select { |path| File.file?(path) }.sort.to_h { |path| [path, File.binread(path)] }
+  # The rename probe reopens a class outside the Steepfile.
+  Dir["{lib,sig}/**/*", "probe.rb"].select { |path| File.file?(path) }.sort.to_h { |path| [path, File.binread(path)] }
 end
 
 # Check the proposed contract on a second copy. The main exercise keeps the concrete type.
@@ -60,8 +61,11 @@ def exercise_step(command, expected)
   when Regexp
     reasons = rows.filter_map { |row| row.dig("blocker", "reason") }
     raise rows.inspect unless result["verdict"] == "refused" && reasons.any? { |r| expected.match?(r) }
-  when :refs
+  when :refs, :story_refs
     raise result.inspect unless result["complete"] && result["references"] == 3
+    if expected == :story_refs
+      raise result.inspect unless result["family"] == ["::Story#done?"]
+    end
   when :fits
     candidates = rows.filter_map { |row| row.dig("candidate", "name") }
     raise rows.inspect unless result.values_at("method", "keyword", "expected") == %w[::Room#record by ::String]
@@ -98,6 +102,7 @@ def exercise_step(command, expected)
     end
     written = JSON.parse(run(*args, "--write").lines.last).fetch("result")
     raise written.inspect unless written["verdict"] == "written" && written["proof"] == expected
+    raise "write changed probe" unless before["probe.rb"] == File.binread("probe.rb")
     raise "no edits for #{command}" if before == snapshot
     if %w[inline-type extract-type].include?(args[3])
       raise "unexpected Ruby edit" unless before["lib/game.rb"] == File.binread("lib/game.rb")
@@ -151,8 +156,12 @@ end
 exercise("move", ["checked", :refs, "checked", "checked"]) do |code|
   raise code unless code.include?("return :no_cards_yet if story.unplayed?")
 end
-exercise("rename", [/&:done\?/, "checked", "proven"]) do |code|
+exercise("rename", [
+  /&:done\?/, "checked", :story_refs, /TimedStory#at_limit\? already exists in Ruby/,
+  "proven", /__method__ observes the method name/
+]) do |code, signature|
   raise code unless code.include?("stories.map { _1.at_round_limit? }")
+  raise signature unless signature.include?("def at_round_limit?: () -> bool")
 end
 exercise("routes", [:route_refs, /rooms#reveal/, :route_rename, /rooms#reveal/, "checked"]) do |code, signature|
   raise code unless code.include?("def reveal\n    reveal_status\n") && code.include?("private def reveal_status")

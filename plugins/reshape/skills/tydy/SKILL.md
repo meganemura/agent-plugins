@@ -42,7 +42,7 @@ supported operation from the loaded guide and apply the same checks below.
 | A call chain hides a domain question | [Compare a delegate with an interface](references/cards.md) | Who gains a public method? Which other objects would the caller accept? |
 | Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
 | One caller can skip a public wrapper | [Try `inline-call` with an external subclass](references/inline-call.md) | Compare the selected caller and a caller that still goes through the override |
-| A rename stops at `map(&:done?)` | [Expose the call with block, then retry the rename](references/rename.md) | The iterator yields exactly one value. Callers outside the typed code have been considered |
+| A rename stops at `map(&:done?)` | [Expose the call, check inherited names and retry](references/rename.md) | Does each receiver still reach the same implementation? Does a method name appear in the output? |
 | A public action has no direct callers | [Keep the routed name and extract the decision](references/routes.md) | Dispatch from the route and check visibility, guard order and the response |
 | A Data constructor takes easily confused arguments | [Label one call with `data-keywords`](references/data-keywords.md) | Check `Data.define`, the RBS `.members` tuple and both `.new` overloads. Other callers keep both forms |
 | Two arguments of the same type have different roles | [Name the keyword and check a suggestion from `fits`](references/keyword.md) | Give the values distinct identities. Test wrappers, overrides and old positional callers |
@@ -81,6 +81,11 @@ end
    sharing a spelling. Do not rename them globally. If no references appear, check the owner and
    inherited definitions before planning a rename. For an extraction, find the current statement
    lines with `nl -ba` and identify the inputs and the value the caller still needs.
+3. Before a rename, list the receivers that real callers can pass. A subclass can inherit the
+   old method without appearing in `family` and already answer the new name. Check reopenings,
+   extensions and subclasses missing from RBS. Exercise the caller with those receivers and
+   compare which class supplies the method as well as what it returns. If coverage is uncertain,
+   keep the rename for review.
 
 ## Run one step at a time
 
@@ -122,6 +127,10 @@ deletion while an ordinary rename leaves the string unchanged. Try `--strict` to
 If the caller still needs the name, preserve the entry point and plan a smaller change behind it.
 Keep steps with unresolved assumptions out of the mechanically checked patch.
 
+If `__method__` or `__callee__` blocks a rename, trace the name to its consumers. A private helper
+can supply a public response key, event name or cache key. Decide which spelling must survive
+and test it at that boundary before changing the method.
+
 When the task calls for edits, confirm the operation supports writes and review the plan. Rerun the
 accepted operation with `--write` and a live checker. Use fresh line numbers and owners for the
 next step. A successful write may still break runtime behavior. On failure, isolate
@@ -134,7 +143,8 @@ Keep the actual invocation, checker and version, base revision, reported `comman
 `--checker` and `--write`. When committing is requested, keep each independently passing operation with
 its generated signatures.
 
-Report the tool's `proven` or `checked` separately from the application checks. Compare the old and new
-answers with empty intent. A public rename, a changed refusal or an unverified callback goes to review.
-For example, a successful rename can be `proven` by tydy while an old job payload still names the old class.
-Give the reviewer the concrete risk and a reproducing case when available.
+Report the tool's `proven` or `checked` separately from the application checks. For a method
+rename, `proven` means the plan had no blockers and calls and diagnostics matched after accounting
+for the rename. Record assumptions and untested receivers even with that label. Compare the old
+and new answers with empty intent. A public rename, a changed refusal or an unverified callback
+goes to review. Give the reviewer the concrete risk and a reproducing case when available.

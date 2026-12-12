@@ -119,7 +119,7 @@ Ruby と RBS を使うプロジェクトでリファクタリングを進める�
 5つの判断を実例で扱います。
 
 - ルールをどこに置くか。[判定を移す](plugins/reshape/skills/tydy/references/move.md)、[重複する計算をまとめる](plugins/reshape/skills/tydy/references/reuse.md)、[上限を移して元のクラスを削除する](plugins/reshape/skills/tydy/references/limit.md)。
-- 呼び出し側でどう表現するか。[改名を妨げる記法を解消する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[キーワード引数を導入し、誰の名前を渡すか確かめる](plugins/reshape/skills/tydy/references/keyword.md)。
+- 呼び出し側でどう表現するか。[子クラスの振る舞いと出力キーを保って判定メソッドを改名する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[キーワード引数を導入し、誰の名前を渡すか確かめる](plugins/reshape/skills/tydy/references/keyword.md)。
 - 提案を採用すると何が変わるか。山札のカードまで投票として数えてしまう例で、[メソッドを公開する案と引数の型を広げる案を比べる](plugins/reshape/skills/tydy/references/cards.md)。
 - 元のメソッドに誰が依存しているか。[ルートから公開アクションをたどる](plugins/reshape/skills/tydy/references/routes.md)、[委譲を省く前に外部のサブクラスでオーバーライドの影響を確かめる](plugins/reshape/skills/tydy/references/inline-call.md)。
 - どの状態が `else` に到達するか。[RBS の型を分けて分岐を調べる](plugins/reshape/skills/tydy/references/cases.md)。

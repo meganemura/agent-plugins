@@ -227,6 +227,8 @@ Before skipping a forwarding method, [test an override](../../tydy/references/in
 through the caller that would bypass it.
 
 When a clearer name affects a symbol proc, [expose the receiver](../../tydy/references/rename.md).
+Check that a subclass uses the new name for the same rule. A time limit and a round limit can
+both answer `at_limit?` and disagree on the same story.
 If a route calls an action by name, [keep the action and extract the decision](../../tydy/references/routes.md).
 Exercise the URL with a request test so the router and public visibility are part of the check.
 For a plain Data class, [label one constructor call](../../tydy/references/data-keywords.md) while

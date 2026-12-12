@@ -148,14 +148,14 @@ as expected during development.
 ### Check a Ruby refactoring through the caller
 
 The [tydy integration test](../test/tydy_examples.rb) exercises ten small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `07e3e1a`](https://github.com/meganemura/tydy/commit/07e3e1a43e2fd0e3c21c7201317e020b0d799acd),
+Markdown. We used Ruby 3.3.6, [tydy revision `94065c6`](https://github.com/meganemura/tydy/commit/94065c627f9f64b3e5baee217e1261bbb253c06a),
 Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
 first operation and after every step, including refusal.
 
 | Sequence | Observation outside the type checker |
 | --- | --- |
 | Extract → move → inline local | The room still checks voting first. A vote from an earlier round cannot unlock reveal. Story gains a public predicate |
-| Refused rename → block → retry | The refusal leaves the sources intact. The board still returns the same flags in order, including duplicates |
+| Expose a symbol proc → reject a collision → rename the predicate → keep the helper | The timed story still uses the round rule. The export keeps the `"flags"` key, order and duplicates |
 | Inspect a routed action → decline the rename → extract its decision | Dispatch through `/reveal` still reaches a public action. The closed-room guard still wins when there are no cards |
 | Rename parameter → make it a keyword → inspect `fits` | The board still credits the player. The only suggested replacement credits the room. An old positional caller raises `ArgumentError` |
 | Locate the reader → compare a delegate with an interface | The round gains no new public method. The proposed interface would let the board count all six cards in a deck as votes |
@@ -164,6 +164,21 @@ first operation and after every step, including refusal.
 | Extract → use the helper | Both callers sort and deduplicate. A read that would raise during voting stays behind the guard |
 | Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
 | Inspect cases before and after inlining and extracting an alias | The guard still handles `:closed` and only `:paused` reaches the fallback. The alias changes which values `fill-case` reports on this version of Steep |
+
+In the [rename exercise](../plugins/reshape/skills/tydy/references/rename.md), we tried two unsafe
+renames in separate copies with the previous revision `07e3e1a`. Both reported `proven` and passed
+Steep. Calling `at_limit?` reached the timer on a timed story, changing the third flag from true
+to false. Renaming the private helper changed the exported key from `"flags"` to `"round_flags"`.
+Revision `94065c6` refuses both plans.
+
+We then defined the subclass entirely in the extension outside the Steepfile, with no RBS entry.
+On `94065c6`, `refs` still reported `complete: true` and the shorter rename reported `proven`.
+The third flag changed again. On round two both predicates return false, so we also check the
+class supplying the call with `TracePoint`. This catches the switch even when the values agree.
+
+The upstream [Lean experiment](https://github.com/meganemura/tydy/blob/94065c627f9f64b3e5baee217e1261bbb253c06a/verification/rename/README.md)
+models dispatch along a supplied inheritance path under explicit assumptions. The CLI does not
+run Lean. Check receiver coverage and the effect of observing the method name separately.
 
 In the [route exercise](../plugins/reshape/skills/tydy/references/routes.md), `refs` reports a complete
 result with an assumption about `rooms#reveal`. The ordinary rename plan succeeds but leaves that

@@ -1,12 +1,12 @@
-# Unblock a rename at a symbol proc
+# Rename a predicate without changing the board's export
 
-A board shows whether each story has reached its round limit. `done?` sounds as though the story was
-completed. Rename the question to `at_round_limit?` and leave the existing limit of three alone.
+A board exports one flag per story. `done?` sounds as though the story was completed. Rename
+the question to `at_round_limit?`. Preserve the limit of three, the order and the key `"flags"`.
 
 ## Starting point
 
-Use a fresh scratch project with Steep checking `lib` and loading `sig`. In this exercise only the board
-is a supported external interface. Before changing a real public method, check other consumers too.
+Use the [scratch project](../SKILL.md#try-an-exercise). Only `Board#export` is a supported entry
+point here. A timed story inherits the round rule and has a separate clock.
 
 `lib/game.rb`
 
@@ -22,9 +22,16 @@ class Story
 end
 
 class Board
-  def flags(stories)
-    stories.map(&:done?)
+  def export(stories)
+    flags(stories)
   end
+
+  private def flags(stories)
+    { __method__.to_s => stories.map(&:done?) }
+  end
+end
+
+class TimedStory < Story
 end
 ```
 
@@ -38,22 +45,41 @@ class Story
 end
 
 class Board
-  def flags: (Array[Story] stories) -> Array[bool]
+  def export: (Array[Story] stories) -> Hash[String, Array[bool]]
+  private def flags: (Array[Story] stories) -> Hash[String, Array[bool]]
+end
+
+class TimedStory < Story
 end
 ```
 
-Run this probe from the project root before the rename, after the refusal and after each successful write.
-It observes the threshold, order, duplicates and the empty case through the same caller.
+Save this as `probe.rb` at the project root. Its reopening of `TimedStory` models an extension
+loaded outside the Steepfile's `lib` directory. Run it before the first plan and after each step.
+On round three the clock still has time left. The board must ask about rounds.
 
 ```ruby
 require_relative "lib/game"
 
+class TimedStory
+  def at_limit? = false # The timer has time left.
+end
+
 board = Board.new
-stories = [4, 2, 3, 2].map { |round| Story.new(round) }
-raise "empty board" unless board.flags([]) == []
-flags = board.flags(stories)
-raise "wrong flags #{flags.inspect}" unless flags == [true, false, true, false]
+timed = TimedStory.new(3)
+stories = [Story.new(4), Story.new(2), timed, Story.new(2)]
+raise "empty board" unless board.export([]) == { "flags" => [] }
+raise "timer" if timed.at_limit?
+owners = []
+trace = TracePoint.new(:call) do |event|
+  owners << event.defined_class if event.self.equal?(timed)
+end
+result = trace.enable { board.export(stories) }
+raise "wrong export #{result.inspect}" unless result == { "flags" => [true, false, true, false] }
+raise "wrong dispatch #{owners.inspect}" unless owners == [Story]
 ```
+
+The trace records the class supplying the one Ruby call on `timed` during export. On round two
+both predicates return false. Checking only that flag would miss a switch to the timer.
 
 ## 1. Read the refusal
 
@@ -62,13 +88,13 @@ bundle exec tydy rename 'Story#done?' 'at_round_limit?' --checker steep
 ```
 
 The plan exits 1. It proposes edits to the definition and signature but reports
-`&:done? calls the method by name` on line 13. Verify that no files changed. A search-and-replace of
+`&:done? calls the method by name` on line 17. Verify that no files changed. A search-and-replace of
 every `done?` could also touch other receivers. Give the checker an ordinary call it can resolve.
 
 ## 2. Expose the receiver
 
 ```sh
-bundle exec tydy block lib/game.rb:13 'done?' --checker steep
+bundle exec tydy block lib/game.rb:17 'done?' --checker steep
 ```
 
 The array yields one story per call. Expect `stories.map { _1.done? }`. After checking the plan, rerun
@@ -78,7 +104,23 @@ Do not generalize this rewrite to iterators yielding multiple arguments. A symbo
 arguments to the method. A block using only `_1` would discard them. Keep the original call when the
 yield contract is unknown.
 
-## 3. Retry the same rename
+## 3. Check a shorter name against the actual receivers
+
+```sh
+bundle exec tydy refs 'Story#done?' --checker steep
+bundle exec tydy rename 'Story#done?' 'at_limit?' --checker steep
+```
+
+`refs` reports `complete: true` and a family containing just `Story#done?`. A timed story can
+still reach that definition. The shorter name would send the third call to the timer and turn
+the flag from true to false. The plan exits 1 and points to `TimedStory#at_limit?` in `probe.rb`.
+Leave that method intact. If the installed CLI accepts the plan, **do not write it**.
+
+The check relies on the hierarchy in RBS. In a separate trial with the subclass defined only in
+the Ruby extension, the shorter rename received `proven` and Steep passed. The third flag became
+false. Compare the classes loaded at runtime with the signatures before choosing the name.
+
+## 4. Retry the original rename
 
 ```sh
 bundle exec tydy rename 'Story#done?' 'at_round_limit?' --checker steep
@@ -86,8 +128,21 @@ bundle exec tydy rename 'Story#done?' 'at_round_limit?' --checker steep
 
 The new plan covers the definition, RBS and block call, with zero blockers and assumptions in this fixture.
 Rerun with `--write`. Expect `stories.map { _1.at_round_limit? }` and the tool's `proven` label.
-Run the probe and type checker. If an external client still calls `done?`, the old API has changed despite
-the board returning exactly the same flags. Keep the migration visible to the reviewer.
+Run the probe and type checker. The timed story must still reach `Story`. If an external client
+still calls `done?`, the old API has changed despite the board returning exactly the same flags.
+Keep the migration visible to the reviewer.
+
+## 5. Keep the exported key stable
+
+```sh
+bundle exec tydy rename 'Board#flags' round_flags --checker steep
+```
+
+The helper is private, but `__method__.to_s` supplies the public key. The plan exits 1 because
+the method reads its own name. Even the empty board would export `{"round_flags" => []}`.
+Keep `flags` here. If the helper also needs a new name, first make the key an explicit `"flags"`
+in a separately tested edit. Check the empty and populated exports before replanning. Review
+the literal assumptions to confirm the strings are data and no caller sends the old name.
 
 A request to change the limit belongs in a later patch. For a new limit of four, first state which flag
 will change. The existing round-3 example should then fail against the new rule before updating expectations.
