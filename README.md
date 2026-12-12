@@ -18,7 +18,7 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 | [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-watch` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
-| [reshape](plugins/reshape) | Separate refactoring from behavior changes with shape-first. Use domain-dialect to place rules in domain code and check decisions, refusals, effects and user-facing text against the intended change. |
+| [reshape](plugins/reshape) | Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first. |
 
 ### drawio
 
@@ -47,8 +47,9 @@ The watcher needs Node.js and `ntn`, with a token in `NOTION_API_TOKEN` or from 
 ### reshape
 
 Use [domain-dialect](plugins/reshape/skills/domain-dialect/SKILL.md) while placing or changing a rule.
+Use [tydy](plugins/reshape/skills/tydy/SKILL.md) to carry out the refactoring in a typed Ruby project.
 Use [shape-first](plugins/reshape/skills/shape-first/SKILL.md) when the change works and you want to split it for review.
-Both use the project's own tools. The plugin ships no runtime.
+All three use the project's own tools. The plugin ships no runtime.
 
 #### shape-first
 
@@ -66,6 +67,15 @@ The [Ruby and Rails](plugins/reshape/skills/domain-dialect/references/ruby-rails
 Start with a rule and a counterexample. When history matters, [build a stateful check](plugins/reshape/skills/domain-dialect/references/check.md).
 Compare decisions, refusal reasons, effects and rendered sentences on both versions. Report the limits of the comparison and test it with deliberate mistakes.
 The [design record](docs/reshape.md) explains the evidence, trade-offs and earlier Rails trials.
+
+#### tydy
+
+The `/reshape:tydy` skill turns a Ruby design change into small operations, reads refusals and checks the result through real callers.
+The examples show how to [move a rule](plugins/reshape/skills/tydy/references/move.md), [unblock a rename](plugins/reshape/skills/tydy/references/rename.md) and [make an argument a keyword](plugins/reshape/skills/tydy/references/keyword.md).
+A successful type check can still leave an old caller broken. Each example names the contract it checks.
+
+To run the operations, the project needs [tydy](https://github.com/meganemura/tydy), RBS and Steep or scarp.
+Extraction and the examples use Steep. Installing reshape leaves the project's gems alone.
 
 ## Layout
 
@@ -87,5 +97,8 @@ The tests of `notion-watch` run the watcher against a fake `ntn`. They never rea
 The [reshape tests](test/reshape.test.mjs) execute the examples in the two language references.
 For the full run put Ruby 3.3 with Active Record 8 and sqlite3, and TypeScript 5.9 (`tsc`), on PATH.
 Without these, unavailable checks are reported as skipped or as runtime-only on Node versions that support TypeScript.
+
+The [tydy exercises](test/tydy_examples.rb) have a separate integration test. From a project whose bundle includes tydy and Steep, run `bundle exec ruby /path/to/agent-plugins/test/tydy_examples.rb`.
+It reads the Markdown, plans each operation and writes to temporary projects only.
 
 [Japanese](README.ja.md)

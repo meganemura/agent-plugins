@@ -1,11 +1,14 @@
 # reshape design record
 
 The plugin helps a reviewer answer two questions. Where does this rule live? Which observable answers
-changed? The two skills share examples so that the second question can be asked of the first.
+changed? The three skills share examples so that the second question can be asked of the first.
 
 - [domain-dialect](../plugins/reshape/skills/domain-dialect/SKILL.md) starts with ownership, then names,
   then observable answers. Its [check guide](../plugins/reshape/skills/domain-dialect/references/check.md)
   is for projects that need a repeatable comparison.
+- [tydy](../plugins/reshape/skills/tydy/SKILL.md) turns a proposed design into small Ruby edits. The
+  [upstream skill](https://github.com/meganemura/tydy/blob/main/skills/tydy/SKILL.md) maintains the
+  operation catalog. Here we teach how to compose operations and check the caller’s contract.
 - [shape-first](../plugins/reshape/skills/shape-first/SKILL.md) works back from a finished change.
   The first patch must preserve observed behavior, the second must explain each change and the pair must
   reproduce the original work. The project decides what requires review.
@@ -123,3 +126,19 @@ as expected during development.
 | Rails, load all estimates regardless of round | A prior vote unlocks reveal in an empty round |
 | Ruby, return waiting whenever points are empty | A single `?` gets the wrong decision and sentence |
 | Rails, replace `already_revealed` with `voting_closed` | The second reveal gives the wrong reason |
+
+### Check a Ruby refactoring through the caller
+
+The [tydy integration test](../test/tydy_examples.rb) exercises three small projects extracted from
+Markdown. We used Ruby 3.3.6, tydy revision `86b433c`, Steep 2.1.0 and RBS 4.3.0. Each scenario starts
+from a fresh directory. Run the probe before the first operation and after every step, including refusal.
+
+| Sequence | Observation outside the type checker |
+| --- | --- |
+| Extract → move → inline local | The room still checks voting first. A vote from an earlier round cannot unlock reveal. Story gains a public predicate |
+| Refused rename → block → retry | The refusal leaves the sources intact. The board still returns the same flags in order, including duplicates |
+| Rename parameter → make it a keyword | The board still returns the player and score. An old positional caller raises `ArgumentError` |
+
+The last case deliberately tests two different boundaries. If `Room#record` is public, the second edit
+belongs in the reviewed patch even though tydy reports `checked`. These exercises use plain Ruby.
+Rails callbacks, external clients and database concurrency need project-specific checks.

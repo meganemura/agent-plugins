@@ -18,7 +18,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 | [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-watch` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、ユーザーによる保存を検知し、draw.io のマージで消えた値を知らせます。 |
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 | [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページの変更を監視し、人が変えた本文と、人が付けたページコメントを知らせます。 |
-| [reshape](plugins/reshape) | `shape-first` は完成した変更をリファクタリングと振る舞いの変更に分けます。`domain-dialect` はルールの置き場所を決め、判定、拒否理由、副作用、表示文が意図どおりに変わったかを確かめます。 |
+| [reshape](plugins/reshape) | `domain-dialect` でルールの置き場所を決め、Ruby では `tydy` でリファクタリングします。`shape-first` で構造の変更と振る舞いの変更を分けます。 |
 
 ### drawio
 
@@ -69,8 +69,9 @@ draw.io のようなファイルのマージはありません。
 ### reshape
 
 ルールをどこに置くか、どう変えるかを考えるときは [domain-dialect](plugins/reshape/skills/domain-dialect/SKILL.md) を使います。
+Ruby と RBS を使うプロジェクトでリファクタリングを進めるときは [tydy](plugins/reshape/skills/tydy/SKILL.md) を使います。
 変更が動くようになり、レビュー向けに差分を分けたいときは [shape-first](plugins/reshape/skills/shape-first/SKILL.md) を使います。
-どちらも対象プロジェクトのツールを使い、プラグイン自体に実行スクリプトはありません。
+3 つとも対象プロジェクトのツールを使い、プラグイン自体に実行スクリプトはありません。
 
 #### shape-first
 
@@ -90,6 +91,17 @@ draw.io のようなファイルのマージはありません。
 過去の操作が結果に影響する場合は、[状態をたどる検査](plugins/reshape/skills/domain-dialect/references/check.md)を作ります。
 変更前後で判定、拒否理由、副作用、表示文を比べ、確認できた範囲を記録し、わざと入れた誤りを検査が見つけられるか試します。
 判断の根拠、限界、過去の Rails での試行は[設計記録](docs/reshape.md)にまとめています。
+
+#### tydy
+
+`/reshape:tydy` は、Ruby の設計変更を小さな操作に分け、ツールが操作を拒否した理由を読み解き、実際の呼び出し元から結果を確かめるスキルです。
+[ルールの移動](plugins/reshape/skills/tydy/references/move.md)、[改名を妨げる記法の解消](plugins/reshape/skills/tydy/references/rename.md)、[引数のキーワード化](plugins/reshape/skills/tydy/references/keyword.md)の例があります。
+型検査が通っても古い呼び出し方が使えなくなることがあります。
+それぞれの例で、どの呼び出し元の振る舞いを維持するかを明示しています。
+
+操作を実行するには、対象プロジェクトで [tydy](https://github.com/meganemura/tydy) と RBS、Steep または scarp が必要です。
+メソッドの抽出と実例の検証には Steep を使います。
+reshape のインストール時にプロジェクトの gem は変更されません。
 
 ## 置き場所
 
@@ -112,3 +124,7 @@ node --test
 すべての検査には Ruby 3.3、Active Record 8、sqlite3、TypeScript 5.9（`tsc`）を使います。
 必要なツールがない検査はスキップされます。
 TypeScript を直接実行できる Node.js では、`tsc` がなくても型検査を除く動作確認を行います。
+
+[tydy の実例の結合テスト](test/tydy_examples.rb)は別に実行します。
+tydy と Steep が導入済みのプロジェクトから `bundle exec ruby /path/to/agent-plugins/test/tydy_examples.rb` を実行します。
+Markdown から読み取った手順で各操作を計画し、一時ディレクトリ内のサンプルだけを書き換えます。

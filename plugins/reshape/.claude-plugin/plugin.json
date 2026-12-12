@@ -1,7 +1,7 @@
 {
   "name": "reshape",
-  "version": "0.2.0",
-  "description": "Separate refactoring from behavior changes with shape-first. Use domain-dialect to place rules in domain code and check decisions, refusals, effects and user-facing text against the intended change.",
+  "version": "0.3.0",
+  "description": "Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first.",
   "author": {
     "name": "meganemura",
     "url": "https://github.com/meganemura"
@@ -9,5 +9,5 @@
   "license": "MIT",
   "homepage": "https://github.com/meganemura/agent-plugins",
   "repository": "https://github.com/meganemura/agent-plugins",
-  "keywords": ["refactoring", "review", "behavior", "tidy-first"]
+  "keywords": ["refactoring", "review", "behavior", "tidy-first", "ruby", "rbs", "tydy"]
 }

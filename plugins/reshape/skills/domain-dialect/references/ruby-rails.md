@@ -211,20 +211,14 @@ end
 
 ## Move the rule without changing it
 
-When the project already uses [tydy](https://github.com/meganemura/tydy) with Steep or scarp, plan a step
-first. Check the installed version and replace the sample names and line range with the project’s own.
+For a project using RBS and Steep or scarp, use the [tydy skill](../../tydy/SKILL.md).
+The [story exercise](../../tydy/references/move.md) shows how to extract a query, move it to its owner
+and remove the temporary variable. Check which guard runs first and whether the move exposes a new
+public method. Keep the lock in the room. Fetching estimates before acquiring it can change the decision.
 
-| Goal | Plan |
-| --- | --- |
-| Extract a question | `bundle exec tydy extract app/models/room.rb:41-41 unplayed?` |
-| Let the argument answer it | `bundle exec tydy move 'Room#unplayed?' story` |
-| Remove a redundant hop | `bundle exec tydy inline 'Room#open_for_voting?'` |
-| Give a method its domain name | `bundle exec tydy rename 'Story#empty?' unplayed?` |
-| Name the last positional argument | `bundle exec tydy keyword 'Room#record!' card` |
-
-Check blockers and assumptions before applying a plan with `--write`. Fix a missing type only when the
-contract supports it. Recheck templates, callbacks, dynamic sends and public callers. Changing a positional
-argument to a keyword can break outside clients. Treat the tool's verdict and observed behavior separately.
+When a clearer name affects a symbol proc, [expose the receiver](../../tydy/references/rename.md).
+For a positional argument, [introduce a keyword](../../tydy/references/keyword.md) only after identifying
+the supported callers. A change to a public signature deserves its own review.
 
 ## Review prompts
 
