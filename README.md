@@ -131,4 +131,6 @@ Without these, unavailable checks are reported as skipped or as runtime-only on 
 The [tydy exercises](test/tydy_examples.rb) have a separate integration test. From a project whose bundle includes tydy and Steep, run `bundle exec ruby /path/to/agent-plugins/test/tydy_examples.rb`.
 It reads the Markdown, plans each operation and writes to temporary projects only.
 
+---
+
 [Japanese](README.ja.md)
