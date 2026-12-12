@@ -4,6 +4,9 @@ A caller reads `room.record(score, name)`. Does the name belong to the voter, th
 The team says “five points by Aki”. Aim for `room.record(score, by: name)`. Changing the local
 parameter and changing how callers pass it are two distinct operations.
 
+For a plain `Data.define` whose constructor already accepts both forms, [label one call](data-keywords.md)
+if the other callers should keep their positional arguments.
+
 ## Starting point
 
 Only `Board#play` is a supported entry point in this example. Use a fresh scratch project with Steep

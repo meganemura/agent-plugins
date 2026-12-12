@@ -129,8 +129,8 @@ as expected during development.
 
 ### Check a Ruby refactoring through the caller
 
-The [tydy integration test](../test/tydy_examples.rb) exercises three small projects extracted from
-Markdown. We used Ruby 3.3.6, tydy revision `86b433c`, Steep 2.1.0 and RBS 4.3.0. Each scenario starts
+The [tydy integration test](../test/tydy_examples.rb) exercises seven small projects extracted from
+Markdown. We used Ruby 3.3.6, [tydy revision `6190c3d`](https://github.com/meganemura/tydy/commit/6190c3d1ce94a4db9a18860f9cc8dd142e4f430f), Steep 2.1.0 and RBS 4.3.0. Each scenario starts
 from a fresh directory. Run the probe before the first operation and after every step, including refusal.
 
 | Sequence | Observation outside the type checker |
@@ -138,7 +138,11 @@ from a fresh directory. Run the probe before the first operation and after every
 | Extract → move → inline local | The room still checks voting first. A vote from an earlier round cannot unlock reveal. Story gains a public predicate |
 | Refused rename → block → retry | The refusal leaves the sources intact. The board still returns the same flags in order, including duplicates |
 | Rename parameter → make it a keyword | The board still returns the player and score. An old positional caller raises `ArgumentError` |
+| Label one Data constructor call | The round and score stay in the right fields. A positional constructor call still produces the same vote |
+| Extract → use the helper | Both callers sort and deduplicate. A read that would raise during voting stays behind the guard |
+| Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
+| Inspect cases before and after inlining and extracting an alias | The guard still handles `:closed` and only `:paused` reaches the fallback. The alias changes which values `fill-case` reports on this version of Steep |
 
-The last case deliberately tests two different boundaries. If `Room#record` is public, the second edit
+The keyword example deliberately tests two different boundaries. If `Room#record` is public, the second edit
 belongs in the reviewed patch even though tydy reports `checked`. These exercises use plain Ruby.
 Rails callbacks, external clients and database concurrency need project-specific checks.

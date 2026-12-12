@@ -1,6 +1,6 @@
 {
   "name": "reshape",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first.",
   "author": {
     "name": "meganemura",

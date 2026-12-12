@@ -216,9 +216,15 @@ The [story exercise](../../tydy/references/move.md) shows how to extract a query
 and remove the temporary variable. Check which guard runs first and whether the move exposes a new
 public method. Keep the lock in the room. Fetching estimates before acquiring it can change the decision.
 
+When two callers repeat a calculation, [reuse the helper](../../tydy/references/reuse.md) after each
+caller's guard. If the rule has a fixed limit, [move the literal](../../tydy/references/limit.md) and
+check how the destination loads. If two state machines happen to share the same symbols,
+[separate their types](../../tydy/references/cases.md) before changing either one.
+
 When a clearer name affects a symbol proc, [expose the receiver](../../tydy/references/rename.md).
-For a positional argument, [introduce a keyword](../../tydy/references/keyword.md) only after identifying
-the supported callers. A change to a public signature deserves its own review.
+For a plain Data class, [label one constructor call](../../tydy/references/data-keywords.md) while
+keeping both forms available. For an ordinary method, [require a keyword](../../tydy/references/keyword.md)
+only after identifying the supported callers. A change to a public signature deserves its own review.
 
 ## Review prompts
 

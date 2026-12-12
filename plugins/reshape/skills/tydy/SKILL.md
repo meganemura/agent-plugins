@@ -1,6 +1,6 @@
 ---
 name: tydy
-description: Turn a Ruby design change into small, checked tydy operations in an RBS project using Steep or scarp. Use when moving a rule to its owner, untangling a rename, changing a call signature, investigating a refused or rolled-back tydy plan, or preparing the refactoring part of a shape-first split.
+description: Turn a Ruby design change into small, checked tydy operations in an RBS project using Steep or scarp. Use when moving a rule or constant, reusing a helper, changing names or signatures, managing RBS aliases, checking symbol cases, investigating a refused or rolled-back plan, or preparing a shape-first split.
 ---
 
 # Refactor Ruby with tydy
@@ -15,9 +15,15 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
 | Starting point | Next move | Check before going further |
 | --- | --- | --- |
 | A guard digs into another object's data | [Extract the question, move it, inline the local](references/move.md) | The moved query reads only the target’s facts. Guard order stays the same |
+| Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
 | A rename stops at `map(&:done?)` | [Expose the call with block, then retry the rename](references/rename.md) | The iterator yields exactly one value. Callers outside the typed code have been considered |
-| A positional argument needs a role | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
+| A Data constructor takes easily confused arguments | [Label one call with `data-keywords`](references/data-keywords.md) | Check `Data.define`, the RBS `.members` tuple and both `.new` overloads. Other callers keep both forms |
+| A method should require a named argument | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
+| Two concepts share an RBS union | [Expand the alias with `inline-type`, then name one use with `extract-type`](references/cases.md) | Consumers can lose the old alias. Review each `candidate` separately |
+| A fallback handles several states | [Inspect `fill-case` and test the guard and fallback](references/cases.md) | Compare the listed symbols with the paths that reach `else` |
 | A class name changes | Plan `class`, inspect autoload paths and nested constants, consider `--move-file` | Check strings in jobs, serialized class names, STI values and old consumers |
+| A literal lives in a catch-all class | [Plan `move-constant`, then consider `delete-class`](references/limit.md) | Test load order for each reader. Check whether the old owner has other duties |
+| A public predicate needs no instance state | [Consider `static` for a class-level question](references/limit.md) | Check overrides, receiver evaluation and external callers of the instance method |
 | A new limit arrives with a cleanup | Extract the check at the **old** limit. Change the number in the behavior patch | Test below, at and above both limits. A new public constant changes the API |
 
 Stop when the next operation would only add churn. If the desired verb is already clear, use it at
@@ -44,7 +50,8 @@ end
    usage and exits 2 on the tested version. If unavailable, say which tool is missing and give the proposed
    sequence. Keep dependency changes separate.
 2. Use the project's checker consistently. `tydy` prefers scarp on PATH and otherwise uses Steep.
-   `extract` and `annotate` require Steep in the bundle. Check the installed version against the
+   `extract`, `annotate`, `fill-case`, `inline-type` and `extract-type` run Steep directly even in a
+   scarp project. Include Steep in the bundle. The last three reject `--calls`. Check the CLI against the
    [upstream guide](https://github.com/meganemura/tydy#commands) for operation-specific constraints.
 3. Capture the starting diff and work in isolation when other edits overlap. Identify the public boundary,
    run the existing checks and record a positive case, a refusal and a boundary case. Include effects such
@@ -56,12 +63,19 @@ end
 
 ## Run one step at a time
 
-Plan **without** `--write`. Read every JSON line and the exit status. Check the edited files, generated
-signature, expected call count and final `result`. An edit in a refused plan is only a proposal.
+Start **without** `--write`. Read every JSON line and the exit status. Treat `refs` and `fill-case`
+as read-only queries. For `fill-case FILE:LINE`, select the `case` line. Exit 0 can include `complete: false`.
+`missing` lists symbols in the subject type with no explicit `when`. Check earlier guards and the
+fallback before proposing any behavior change.
+
+For a change, check the affected files, signature, expected call count and final `result`.
+An edit in a refused plan is only a proposal.
 
 | Signal | Response |
 | --- | --- |
 | Exit 0 on a plan | Inspect every `assumption`. A successful plan can still miss dynamic dispatch. Recheck the plan if the tree has changed |
+| `candidate` on `extract-type` | The tool names one selected type. Other matches in the same class or module are suggestions. Recheck positions after the write |
+| `remove` on `delete-class` | Inspect whole-file deletions as well as the `edit` lines for declarations and requires. Include those files in the snapshot |
 | Exit 1, `blocker` | Read its location, reason and suggested fix. Resolve the cause or keep this part for review |
 | Exit 2 | Check usage, available operations, checker setup and signature loading. Inspect stderr |
 | Exit 3 after a write | Read `difference` lines or the result's `reason`. Verify that the affected files match the pre-step snapshot. Stop this sequence |

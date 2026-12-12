@@ -71,11 +71,17 @@ The [design record](docs/reshape.md) explains the evidence, trade-offs and earli
 #### tydy
 
 The `/reshape:tydy` skill turns a Ruby design change into small operations, reads refusals and checks the result through real callers.
-The examples show how to [move a rule](plugins/reshape/skills/tydy/references/move.md), [unblock a rename](plugins/reshape/skills/tydy/references/rename.md) and [make an argument a keyword](plugins/reshape/skills/tydy/references/keyword.md).
+The examples cover three decisions.
+
+- Where does the rule belong? [Move a predicate](plugins/reshape/skills/tydy/references/move.md), [reuse a calculation](plugins/reshape/skills/tydy/references/reuse.md) or [move a limit and retire its old owner](plugins/reshape/skills/tydy/references/limit.md).
+- How should callers express it? [Unblock a rename](plugins/reshape/skills/tydy/references/rename.md), [label one Data constructor call](plugins/reshape/skills/tydy/references/data-keywords.md) or [require a keyword](plugins/reshape/skills/tydy/references/keyword.md).
+- Which states reach the fallback? [Separate two RBS types and inspect a case](plugins/reshape/skills/tydy/references/cases.md).
+
 A successful type check can still leave an old caller broken. Each example names the contract it checks.
 
 To run the operations, the project needs [tydy](https://github.com/meganemura/tydy), RBS and Steep or scarp.
-Extraction and the examples use Steep. Installing reshape leaves the project's gems alone.
+Method extraction, return type inference, alias edits and `fill-case` require Steep. All examples use Steep.
+Installing reshape leaves the project's gems alone.
 
 ## Layout
 

@@ -95,12 +95,17 @@ Ruby と RBS を使うプロジェクトでリファクタリングを進める�
 #### tydy
 
 `/reshape:tydy` は、Ruby の設計変更を小さな操作に分け、ツールが操作を拒否した理由を読み解き、実際の呼び出し元から結果を確かめるスキルです。
-[ルールの移動](plugins/reshape/skills/tydy/references/move.md)、[改名を妨げる記法の解消](plugins/reshape/skills/tydy/references/rename.md)、[引数のキーワード化](plugins/reshape/skills/tydy/references/keyword.md)の例があります。
+3つの判断を実例で扱います。
+
+- ルールをどこに置くか。[判定を移す](plugins/reshape/skills/tydy/references/move.md)、[重複する計算をまとめる](plugins/reshape/skills/tydy/references/reuse.md)、[上限を移して元のクラスを削除する](plugins/reshape/skills/tydy/references/limit.md)。
+- 呼び出し側でどう表現するか。[改名を妨げる記法を解消する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[キーワード引数を必須にする](plugins/reshape/skills/tydy/references/keyword.md)。
+- どの状態が `else` に到達するか。[RBS の型を分けて分岐を調べる](plugins/reshape/skills/tydy/references/cases.md)。
+
 型検査が通っても古い呼び出し方が使えなくなることがあります。
 それぞれの例で、どの呼び出し元の振る舞いを維持するかを明示しています。
 
 操作を実行するには、対象プロジェクトで [tydy](https://github.com/meganemura/tydy) と RBS、Steep または scarp が必要です。
-メソッドの抽出と実例の検証には Steep を使います。
+メソッドの抽出、戻り値の型推論、型エイリアスの編集、`fill-case` には Steep が必要です。実例の検証にもすべて Steep を使います。
 reshape のインストール時にプロジェクトの gem は変更されません。
 
 ## 置き場所
