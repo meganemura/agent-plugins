@@ -72,7 +72,9 @@ bundle exec tydy inline-type Board::status
 ```
 
 Inspect both uses and the deletion of the alias, then repeat with `--write`. Check resolved names,
-parentheses and any edited Ruby type comments. Keep public, recursive and generic aliases. If a
+parentheses and any edited Ruby type comments. Check explicit Steep type arguments (`# $`)
+and type parameter bounds for the old name. If the project uses rbs-inline, regenerate signatures
+and check that imported names still resolve. Keep public, recursive and generic aliases. If a
 generated or unchecked signature refers to the alias, resolve that dependency before retrying.
 
 ```sh

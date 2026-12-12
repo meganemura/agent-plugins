@@ -40,7 +40,15 @@ fetch raise `KeyError`. The other checks distinguish a zero from a missing score
 ```ruby
 require_relative "lib/game"
 
+# An extension outside the Steep target checks for an optional scoring hook.
+class Board
+  def custom_scoring?
+    !!defined?(rank_scores([]))
+  end
+end
+
 board = Board.new
+raise "unexpected scoring hook" if board.custom_scoring?
 cards = [5, nil, 0, 2, 5].freeze
 rounds = { 1 => [8], 2 => cards, 3 => [nil] }.freeze
 raise "preview" unless board.preview([5, 0, 2, 5]) == [0, 2, 5]
@@ -65,11 +73,17 @@ start with the extraction.
 ## 2. Extract the first occurrence
 
 ```sh
+bundle exec tydy extract lib/game.rb:3 rank_scores --checker steep
 bundle exec tydy extract lib/game.rb:3 distinct_scores --checker steep
 ```
 
-Check the private helper and its RBS, then repeat with `--write`. If the helper already exists,
-start with the next step. The helper needs one required parameter and a single expression on one line.
+Run the first plan and look for a refusal pointing to `probe.rb`. The extension checks
+whether a scoring hook exists without ever calling it. Even a private `rank_scores` would
+turn `custom_scoring?` from false to true. Keep that name free even if an older CLI accepts it.
+
+Plan `distinct_scores` instead. Check the private helper and its RBS, then repeat only this
+second command with `--write`. Run the probe again. If a suitable helper already exists,
+skip extraction. It needs one required parameter and a single expression on one line.
 
 ## 3. Replace one matching statement
 

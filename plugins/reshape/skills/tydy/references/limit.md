@@ -64,10 +64,21 @@ bundle exec tydy move-constant Defaults::ROUND_LIMIT Round --checker steep
 ```
 
 Check for a single literal assignment, a free name and a destination body the checker reads.
-Inspect the assignment, the new `Round::ROUND_LIMIT` reference and both RBS edits. Here the
-definitions share one file. For each cross-file `assumption`, load that reader in a fresh process
-through its real entry point and exercise the read. Verify that the destination loads in time.
-If load order is uncertain, stop. Otherwise repeat with `--write` and run the probe.
+Inspect the assignment, the new `Round::ROUND_LIMIT` reference and both RBS edits. The tested revision writes
+`ROUND_LIMIT: ::Integer` in `Round`. A relative name could resolve differently in the new owner.
+If signatures are generated, regenerate them from the edited annotations and check the binding again.
+
+Check when each reader first runs, even in this file. Try the plan without writing on two
+separate copies. Insert a `Scoreboard` class between `Defaults` and `Round` and declare it in RBS.
+
+| Reader inside `Scoreboard` | Decision |
+| --- | --- |
+| `Defaults::ROUND_LIMIT` in the class body | Stop at the blocker. Loading the file would read the new constant before Ruby sets it |
+| `def self.limit = Defaults::ROUND_LIMIT` with RBS `def self.limit: () -> Integer` | Inspect the assumption on the method line. A call during boot can still be too early, even if `Scoreboard.limit` returns 3 after loading |
+
+For each cross-file assumption, load the reader through its real entry point in a fresh process.
+Trace the earliest call through initializers and callbacks. Keep the constant in place if load order
+is uncertain. Back in the original project, repeat the reviewed plan with `--write` and run the probe.
 
 ## 2. Retire the empty owner
 
@@ -76,7 +87,9 @@ bundle exec tydy delete-class Defaults --checker steep
 ```
 
 Plan again after the move. Check for external references, serialized names, registrations and
-side effects when the file loads. A class or module can have several declarations. Here the plan
+side effects when the file loads. Check RBS `use` directives too. An explicit import can still
+require an unused class, and a wildcard can start resolving to another class of the same name.
+A class or module can have several declarations. Here the plan
 edits both shared files and reports `removes: 0`. A file left with only comments can disappear
 along with its `require` lines. Inspect every `remove.path` and `require` edit before using
 `--write`. Keep the owner if any consumer still needs it.

@@ -51,7 +51,7 @@ supported operation from the loaded guide and apply the same checks below.
 | Two concepts share an RBS union | [Expand the alias with `inline-type`, then name one use with `extract-type`](references/cases.md) | Consumers can lose the old alias. Review each `candidate` separately |
 | A fallback handles several states | [Inspect `fill-case` and test the guard and fallback](references/cases.md) | Compare the listed symbols with the paths that reach `else` |
 | A class name changes | Plan `class`, inspect autoload paths and nested constants, consider `--move-file` | Check strings in jobs, serialized class names, STI values and old consumers |
-| A literal lives in a catch-all class | [Plan `move-constant`, then consider `delete-class`](references/limit.md) | Test load order for each reader. Check whether the old owner has other duties |
+| A literal lives in a catch-all class | [Plan `move-constant`, then consider `delete-class`](references/limit.md) | Distinguish class body reads from later calls. Check whether the old owner has other duties |
 | A public predicate needs no instance state | [Consider `static` for a class-level question](references/limit.md) | Check overrides, receiver evaluation and external callers of the instance method |
 | A new limit arrives with a cleanup | Extract the check at the **old** limit. Change the number in the behavior patch | Test below, at and above both limits. A new public constant changes the API |
 
@@ -88,6 +88,9 @@ end
    a missing subclass, check the Ruby file and model its actual inheritance in RBS before retrying.
    Check dynamic classes and external extensions separately. Compare which class supplies the
    method as well as what it returns. If coverage is uncertain, keep the rename for review.
+4. Before adding or removing a method, check how callers detect it. Search extensions for
+   `defined?` and `respond_to?(name, true)` on both old and proposed names. Test the branch
+   selected by [an optional hook](references/reuse.md) even when the method has no callers.
 
 ## Run one step at a time
 

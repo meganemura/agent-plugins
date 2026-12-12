@@ -72,11 +72,39 @@ def check_wider_contract(candidate)
   end
 end
 
+# Vary only when the reader runs, keeping the main project untouched.
+def check_limit_readers(args)
+  Dir.mktmpdir("reshape-load") do |dir|
+    FileUtils.cp_r(%w[Steepfile lib sig], dir)
+    Dir.chdir(dir) do
+      path = "lib/game.rb"
+      source = File.read(path)
+      signature = File.read("sig/game.rbs")
+      trials = [
+        ["Defaults::ROUND_LIMIT", "", "blocker", /read may run before .*ROUND_LIMIT is set/],
+        ["def self.limit = Defaults::ROUND_LIMIT", "  def self.limit: () -> Integer\n",
+         "assumption", /method runs only after .*ROUND_LIMIT is set/]
+      ]
+      trials.each do |reader, declaration, key, reason|
+        File.write(path, source.sub("class Round", "class Scoreboard\n  #{reader}\nend\n\nclass Round"))
+        File.write("sig/game.rbs", "class Scoreboard\n#{declaration}end\n" + signature)
+        run(RbConfig.ruby, "-r./lib/game", "-e", "raise unless Scoreboard.limit == 3") unless declaration.empty?
+        before = snapshot
+        rows = run(*args, expected: key == "blocker" ? 1 : 0).lines.map { |line| JSON.parse(line) }
+        raise "reader plan changed files" unless snapshot == before
+        observations = rows.filter_map { |row| row[key] }
+        raise rows.inspect unless observations.any? { |item| item["path"] == path && item["line"] == 6 && reason.match?(item["reason"]) }
+      end
+    end
+  end
+end
+
 def exercise_step(command, expected)
   args = Shellwords.split(command)
   raise "unexpected plan #{command}" unless args.take(3) == %w[bundle exec tydy] && !args.include?("--write")
 
   before = snapshot
+  check_limit_readers(args) if args[3] == "move-constant"
   # A pattern specifies the reason an operation must be refused.
   expect_refusal = expected.is_a?(Regexp)
   rows = run(*args, expected: expect_refusal ? 1 : 0).lines.map { |line| JSON.parse(line) }
@@ -220,7 +248,7 @@ end
 exercise("data-keywords", ["checked"]) do |code|
   raise code unless code.include?("Vote.new(round: current_round, points: score)")
 end
-exercise("reuse", ["checked", "checked", "checked"]) do |code, signature|
+exercise("reuse", ["checked", /defined\? observes whether rank_scores exists/, "checked", "checked"]) do |code, signature|
   raise code unless code.include?("scores = cards.compact\n    distinct_scores(scores)") && code.scan(".uniq.sort").size == 1
   raise signature unless signature.include?("private def distinct_scores:")
 end
@@ -230,7 +258,7 @@ end
 exercise("limit", ["checked", "checked", :refs, "checked"]) do |code, signature|
   raise code if code.include?("Defaults") || signature.include?("Defaults")
   raise code unless code.include?("Round.at_limit?(@number)") && code.include?("number >= Round::ROUND_LIMIT")
-  raise signature unless signature.include?("ROUND_LIMIT: Integer") && signature.include?("def self.at_limit?:")
+  raise signature unless signature.include?("ROUND_LIMIT: ::Integer") && signature.include?("def self.at_limit?:")
 end
 
 aliased = { "at" => "lib/game.rb:4", "missing" => %w[:closed :paused], "complete" => false }

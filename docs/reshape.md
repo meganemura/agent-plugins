@@ -151,7 +151,7 @@ as expected during development.
 ### Check a Ruby refactoring through the caller
 
 The [tydy integration test](../test/tydy_examples.rb) exercises eleven small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `7480522`](https://github.com/meganemura/tydy/commit/7480522919750d10507f928f8b14f779e8c3c87d),
+Markdown. We used Ruby 3.3.6, [tydy revision `cf294d9`](https://github.com/meganemura/tydy/commit/cf294d96b7948f859b670fed4896e79c1636fff9),
 Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
 first operation and after every step, including refusal.
 
@@ -164,10 +164,15 @@ first operation and after every step, including refusal.
 | Locate the reader → compare a delegate with an interface | The round gains no new public method. The proposed interface would let the board count all six cards in a deck as votes |
 | Bypass one forwarding call with `inline-call` | A downstream override doubles the score. Only preview loses the multiplier, even though the wrapper and RBS stay intact |
 | Label one Data constructor call | The round and score stay in the right fields. A positional constructor call still produces the same vote |
-| Split the second assignment → extract → use the helper | Both callers sort and deduplicate. Reveal keeps zero, drops unanswered cards and skips the fetch during voting |
+| Split the second assignment → extract → use the helper | The extension still reports no scoring hook. Both callers sort and deduplicate. Reveal keeps zero, drops unanswered cards and skips the fetch during voting |
 | Compare wrappers with passing a whole vote | Hidden votes stay unread. A visible vote supplies the round before the points. A missing round prevents the second read |
 | Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
 | Inspect cases before and after inlining and extracting an alias | The guard still handles `:closed` and only `:paused` reaches the fallback. The alias changes which values `fill-case` reports on this version of Steep |
+
+The [limit exercise](../plugins/reshape/skills/tydy/references/limit.md) adds a reader before
+`Round` in two trial plans. An immediate read blocks the move. A method in the same position
+produces an assumption about its first call. The test checks the reader location and leaves
+both plans unapplied. Only the original project goes through the move and deletion.
 
 In the [rename exercise](../plugins/reshape/skills/tydy/references/rename.md), we tried two unsafe
 renames in separate copies with revision `07e3e1a`. Both reported `proven` and passed
