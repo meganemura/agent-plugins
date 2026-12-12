@@ -18,7 +18,7 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 | [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-watch` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
-| [reshape](plugins/reshape) | Skills for reshaping an app while a machine checks its behavior. `shape-first` splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads. `domain-dialect` builds a project's own check that the app's domain dialect, the domain said in the grammar of its language and framework, changed only where a change meant them to. |
+| [reshape](plugins/reshape) | Separate refactoring from behavior changes with shape-first. Use domain-dialect to place rules in domain code and check decisions, refusals, effects and user-facing text against the intended change. |
 
 ### drawio
 
@@ -46,21 +46,26 @@ The watcher needs Node.js and `ntn`, with a token in `NOTION_API_TOKEN` or from 
 
 ### reshape
 
-The plugin holds skills for changing an app's shape while a machine checks its behavior. It has two skills, `shape-first` and `domain-dialect`.
+Use [domain-dialect](plugins/reshape/skills/domain-dialect/SKILL.md) while placing or changing a rule.
+Use [shape-first](plugins/reshape/skills/shape-first/SKILL.md) when the change works and you want to split it for review.
+Both use the project's own tools. The plugin ships no runtime.
 
 #### shape-first
 
-The agent finishes a change first. Then it works backwards: it keeps the new shape and puts the old behavior back, and shows by a check that the result behaves like the code before the change. That refactoring merges without review. What is left is the behavior change, often a few lines, and a person reads only that part.
-
-The skill ships no script. It says how to build the project's own sameness check, and which seeded slips the check must stop before anyone trusts it. In a first run on a Rails app, a person read 13 lines of a 43-line change, and the check found a swapped pair of refusals that the tests missed.
+Start with the finished change. Keep the new structure and restore the old behavior inside it.
+Compare that intermediate version to the original, then check that only the intended behavior changes in the final step.
+Reapply both patches to verify that they reproduce the finished files.
+The report separates replayable edits, observed behavior and remaining uncertainty. Review exemptions follow the project's policy.
 
 #### domain-dialect
 
-A DSL invents a language, and a domain language is what people say to each other. The dialect is between them: the programming language and the framework stay as they are, and the app says its domain in their grammar. An aggregate answers a command with done, a refusal with a reason, or a decision, and a person reads a sentence for it. The skill says how to build one project's deterministic check of that dialect. The check asks every command in every situation a person can tell apart, compares the answers with the last commit, and stops a change whose answers moved outside its stated intent. It also stops a new word with no meaning, an old word said in a new kind of place, a reason with no sentence, and a small slip in a changed line that no test notices.
+A domain dialect is how an app expresses its rules in the language and framework it already uses.
+For example, the room decides whether voting is open, the story selects this round's cards and the round decides whether the players agree.
+The [Ruby and Rails](plugins/reshape/skills/domain-dialect/references/ruby-rails.md) and [TypeScript](plugins/reshape/skills/domain-dialect/references/typescript.md) examples implement the same rules.
 
-The skill ships no script. It lists what to build, ten seeded mistakes the check must stop before anyone trusts it, and what went wrong in earlier builds. In a first run on a Rails app, two agents that had only this skill each wrote a check of about 1,000 lines. Each check asked the whole dialect in under 30 seconds and stopped three mistakes seeded by someone else.
-
-Two references come with the skill, one for Ruby and Rails and one for TypeScript. Each one shows how to write domain code in the dialect: which form the language already has for each thing the domain says (a state, a command, a refusal, a value, a decision), the same rule written in the framework's words and in the dialect, and the names that are not the domain's. The Ruby code ran and the TypeScript code compiles under `strict`.
+Start with a rule and a counterexample. When history matters, [build a stateful check](plugins/reshape/skills/domain-dialect/references/check.md).
+Compare decisions, refusal reasons, effects and rendered sentences on both versions. Report the limits of the comparison and test it with deliberate mistakes.
+The [design record](docs/reshape.md) explains the evidence, trade-offs and earlier Rails trials.
 
 ## Layout
 
@@ -78,5 +83,9 @@ node --test
 ```
 
 The tests of `notion-watch` run the watcher against a fake `ntn`. They never reach Notion.
+
+The [reshape tests](test/reshape.test.mjs) execute the examples in the two language references.
+For the full run put Ruby 3.3 with Active Record 8 and sqlite3, and TypeScript 5.9 (`tsc`), on PATH.
+Without these, unavailable checks are reported as skipped or as runtime-only on Node versions that support TypeScript.
 
 [Japanese](README.ja.md)

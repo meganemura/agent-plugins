@@ -1,260 +1,209 @@
 # Writing the dialect in TypeScript
 
-Read this when you write or review domain code in a TypeScript project. The aim is code a person of the
-domain can read aloud: every name is the domain's word, and every piece of grammar is TypeScript's own, used
-with the meaning its readers already know. In TypeScript the types can say a large part of the domain, so a
-wrong sentence often does not compile.
+Use the vocabulary of this part of the application. Let the types carry what the caller knows, and give
+runtime checks a home where untrusted values enter. The blocks below form one TypeScript module. Compile
+with `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
 
-The code here compiles under `strict` with TypeScript 5.9.3. It was not yet used on a real project through
-this skill.
+## Who should answer?
 
-## The same rule, twice
+Two stories are voting in round 2. One has only an old estimate. The other has a current zero as well.
+The first must refuse `no_cards_yet`. The second can reveal agreement on zero.
 
-In the framework's words:
+| Placement | What happens when estimates start retaining history? |
+| --- | --- |
+| Handler tests `room.story.estimates.length > 0` | An old vote can unlock reveal. Every caller must learn the storage rule |
+| A service calls `isRevealable(room)` and writes a phase | The boolean loses the refusal reason. A second query may see different cards |
+| `reveal(room)` asks `currentHand(story)`, then `outcomeOf(cards)` | One module selects the hand. One pure rule decides it. The room owns the phase and refusal order |
 
-```ts
-async function reveal(req: Request, res: Response) {
-  const room = await db.rooms.findById(req.params.id);
-  const item = room.items[room.currentIndex];
-  if (room.status === 1 && item.estimates.filter((e: any) => e.round === item.round).length > 0) {
-    await db.rooms.update(room.id, { status: 2 });
-    res.redirect(`/rooms/${room.id}`);
-  } else {
-    res.status(400).send("Cannot reveal");
-  }
-}
-```
+Keep the HTTP handler responsible for parsing, authorization, loading and conditional persistence. A module
+earns its name by hiding a decision. A function like `currentHand` can be valuable even with one caller.
+Keep a contractual adapter when it protects a client from representation changes.
 
-In the dialect:
+## Where a word goes
 
-```ts
-function reveal(room: VotingRoom): RevealedRoom | Refusal {
-  if (isUnplayed(room.story)) return refuse("no_cards_yet");
-  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
-}
-```
-
-The second has no new mechanism. The type of the argument says the room is voting, the return type says what
-can come back, and the names are the domain's. And the question about the story is asked of the story.
-
-## First, who is asked
-
-Words come second. A domain word in the wrong module is an extra hop for the reader, and nothing more. This
-has domain words everywhere and is harder to read than the handler it replaced:
-
-```ts
-// policies/revealPolicy.ts
-export const isRevealable = (room: any): boolean =>
-  room.phase === "voting" && room.items[room.currentIndex].estimates.some((e: any) => e.round === room.round);
-
-// services/roomRevealer.ts
-export function revealRoom(room: any) {
-  if (!isRevealable(room)) throw new Error("cannot_reveal");
-  return { ...room, phase: "revealed" };
-}
-```
-
-The reader opens three files to learn one rule. `isRevealable` knows the fields of a room, of a story and of
-a card, so a change to any of them breaks it. Two refusals became one. Placed, the module of each type holds
-the questions about that type, and a command asks them:
-
-```ts
-// story.ts
-export const isUnplayed = (story: Story): boolean => story.cards.length === 0;
-
-// room.ts
-export function reveal(room: VotingRoom): RevealedRoom | Refusal {
-  if (isUnplayed(room.story)) return refuse("no_cards_yet");
-  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
-}
-```
-
-Check the placing before you choose the words:
-
-- **Ask the one that holds the facts.** A function sits in the module of the type whose fields it reads.
-  When it reads another type's fields more than its own, it belongs there.
-- **Ask a neighbour, not a neighbour's parts.** `isUnplayed(room.story)`, not
-  `room.story.cards.filter((c) => c.round === room.story.round).length === 0`. The second line is the
-  story's rule written in the room.
-- **Every name hides something.** If the body is one call with the same arguments, the name is a hop with
-  nothing behind it. Inline it.
-- **A name promises what the body does, and no more.** An `is...` that writes, or a `reveal` that also sends
-  mail, makes every later reader check the body.
-- **A word seen once is not yet a word.** Keep the line where it is until the domain names it or a second
-  place needs it. When an extracted function grows a parameter that switches what it does, inline it back.
-- **One command reads in one place.** Guards, then the new value, top to bottom. Each thing it asks is one
-  question. A rule spread over five small modules is not five times clearer.
-
-## Where a domain word goes
-
-| You want to say | TypeScript already has | Reads as |
+| Meaning | TypeScript form | Example |
 | --- | --- | --- |
-| A fixed set of words | An `as const` list and the union taken from it | `type Face = (typeof FACES)[number]` |
-| The thing is in a state | A union of object types with a literal `phase` | `VotingRoom \| RevealedRoom` |
-| A question that the compiler remembers | A type predicate | `isNumber(card)` narrows to `NumberCard` |
-| A person does something | A function named by the domain's verb, typed by the states it joins | `reveal(room: VotingRoom): RevealedRoom \| Refusal` |
-| Who, what, and with what | One object parameter with named roles | `recordEstimate(room, { by: aki, card })` |
-| "No, because ..." | A returned value with a literal reason | `refuse("voting_closed")` |
-| A decision with several answers | A union with a `kind`, read by a `switch` | `{ kind: "agreed", on: 5 }` |
-| The same shape for each word | An object held with `satisfies Record<Word, ...>` | `SENTENCES` |
-| A question about many things | Array methods with named predicates | `cards.every(isNumber)`, `cards.some(isBreak)` |
-| A word built from words | A template literal type | `` type EventName = `story_${"opened" \| "agreed"}` `` |
+| Allowed words | Literal tuple and indexed access | `type Face = (typeof FACES)[number]` |
+| State with its own facts | Discriminated union | `VotingRoom \| RevealedRoom` |
+| Command and roles | Named function and object argument | `recordEstimate(room, { by, card })` |
+| Domain refusal | Value carrying a finite reason | `{ refused: "voting_closed" }` |
+| Decision and payload | Tagged alternatives | `{ kind: "agreed", on: 0 }` |
+| A sentence per reason | `satisfies Record<Reason, string>` | `sentences.en.no_cards_yet` |
+| Query about a collection | Predicate and array methods | `estimates.filter(e => e.round === story.round)` |
 
-## The forms, as code
-
-### Words and values
+## Parse at the edge
 
 ```ts
 const FACES = ["0", "1", "2", "3", "5", "8", "13", "?", "coffee"] as const;
 type Face = (typeof FACES)[number];
-type NumberFace = Exclude<Face, "?" | "coffee">;
-
 type Card = { readonly face: Face };
-type NumberCard = { readonly face: NumberFace };
 
-const card = (face: Face): Card => ({ face });
-const isNumber = (c: Card): c is NumberCard => c.face !== "?" && c.face !== "coffee";
-const isBreak = (c: Card): boolean => c.face === "coffee";
-const pointsOf = (c: NumberCard): number => Number(c.face);
-
-const isUnplayed = (story: Story): boolean => story.cards.length === 0;
-
-card("8");
-// card("7") does not compile: "7" is not a Face.
+function parseCard(input: unknown): Card {
+  const face = FACES.find(word => word === input);
+  if (face === undefined) throw new RangeError("unknown card");
+  return { face };
+}
 ```
 
-### States
+A literal such as `{ face: "7" }` cannot satisfy `Card`. A JSON value still needs parsing. Map malformed input
+to the transport's input error. Validate persisted phases, positive integral rounds and ownership when
+constructing a room as well. An explicit `x is Card` annotation can lie in either direction. Prefer returning
+the checked value. Reserve predicates for tests that characterize the whole type, including the false branch.
 
-Each state is a type of its own, and holds only what is true in that state:
+## Decisions
 
-```ts
-type Story = { readonly title: string; readonly round: number; readonly cards: readonly Card[] };
-
-type LobbyRoom = { readonly phase: "lobby" };
-type VotingRoom = { readonly phase: "voting"; readonly story: Story };
-type RevealedRoom = { readonly phase: "revealed"; readonly story: Story; readonly outcome: Outcome };
-type Room = LobbyRoom | VotingRoom | RevealedRoom;
-```
-
-A revealed room has an outcome. A lobby has no story to ask about. Nobody writes `room.outcome!`.
-
-### Decisions
+Here coffee wins. A question mark abstains when numbers are present. All question marks mean `unsure`.
+An empty hand is waiting. Confirm these example policies with the team before reusing them.
 
 ```ts
-type Outcome =
-  | { readonly kind: "waiting" }
+type Decision =
   | { readonly kind: "break" }
+  | { readonly kind: "unsure" }
   | { readonly kind: "agreed"; readonly on: number }
   | { readonly kind: "split"; readonly low: number; readonly high: number };
+type Outcome = { readonly kind: "waiting" } | Decision;
 
 function outcomeOf(cards: readonly Card[]): Outcome {
   if (cards.length === 0) return { kind: "waiting" };
-  if (cards.some(isBreak)) return { kind: "break" };
-
-  const points = cards.filter(isNumber).map(pointsOf);
-  const low = Math.min(...points);
-  const high = Math.max(...points);
+  let range: { low: number; high: number } | undefined;
+  for (const { face } of cards) {
+    if (face === "coffee") return { kind: "break" };
+    if (face === "?") continue;
+    const points = Number(face);
+    if (range === undefined) range = { low: points, high: points };
+    else {
+      range.low = Math.min(range.low, points);
+      range.high = Math.max(range.high, points);
+    }
+  }
+  if (range === undefined) return { kind: "unsure" };
+  const { low, high } = range;
   return low === high ? { kind: "agreed", on: low } : { kind: "split", low, high };
 }
 
-function say(outcome: Outcome): string {
+function describeOutcome(outcome: Outcome): string {
   switch (outcome.kind) {
-    case "waiting":
-      return "waiting for cards";
-    case "break":
-      return "time for a break";
-    case "agreed":
-      return `agreed on ${outcome.on}`;
-    case "split":
-      return `split from ${outcome.low} to ${outcome.high}`;
-    default:
-      return outcome satisfies never;
+    case "waiting": return "Waiting for cards.";
+    case "break": return "Time for a break.";
+    case "unsure": return "Nobody gave a number.";
+    case "agreed": return `Agreed on ${outcome.on}.`;
+    case "split": return `Split from ${outcome.low} to ${outcome.high}.`;
+    default: return outcome satisfies never;
   }
 }
 ```
 
-`cards.filter(isNumber)` gives `NumberCard[]`, so `pointsOf` needs no check. A new kind of outcome stops the
-build at `say` until someone gives it words.
+Zero is a valid estimate. An explicit empty case avoids treating zero as missing or taking extrema of an
+empty array. A new alternative breaks the exhaustive switch until it has a sentence.
 
-### Commands and refusals
+## States
+
+A revealed room must have a decision. A waiting result can never be that decision. A lobby has no story
+to ask. Estimates retain history, so the story module selects the current hand.
 
 ```ts
-const REASONS = ["voting_closed", "no_cards_yet", "too_many_rounds", "not_in_room"] as const;
-type Reason = (typeof REASONS)[number];
+type Estimate = { readonly round: number; readonly by: string; readonly card: Card };
+type Story = { readonly round: number; readonly estimates: readonly Estimate[] };
+type Roster = { readonly members: readonly string[] };
+type VotingRoom = Roster & { readonly phase: "voting"; readonly story: Story };
+type RevealedRoom = Roster & {
+  readonly phase: "revealed";
+  readonly story: Story;
+  readonly outcome: Decision;
+};
+type Room = VotingRoom | RevealedRoom | (Roster & { readonly phase: "lobby" | "finished" });
+
+function currentHand(story: Story): readonly Card[] {
+  return story.estimates.filter(e => e.round === story.round).map(e => e.card);
+}
+```
+
+## Commands and refusals
+
+Give a command the narrowest state its caller can guarantee. Here the caller can load any phase, so commands
+take `Room` and return precise refusals. After narrowing, the compiler knows when a story exists. The example
+retains each submission. Use the application's actual replacement rules and authenticated identity.
+
+```ts
+type Reason = "voting_closed" | "not_in_room" | "already_revealed"
+  | "no_cards_yet" | "not_revealed" | "too_many_rounds";
 type Refusal = { readonly refused: Reason };
-
-const refuse = (reason: Reason): Refusal => ({ refused: reason });
-const isRefusal = (x: object): x is Refusal => "refused" in x;
-
 const MAX_ROUNDS = 3;
 
-function reveal(room: VotingRoom): RevealedRoom | Refusal {
-  if (isUnplayed(room.story)) return refuse("no_cards_yet");
-  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
+function recordEstimate(room: Room, { by, card }: { by: string; card: Card }): VotingRoom | Refusal {
+  if (room.phase !== "voting") return { refused: "voting_closed" };
+  if (!room.members.includes(by)) return { refused: "not_in_room" };
+  const { story } = room;
+  const estimate = { round: story.round, by, card };
+  return { ...room, story: { ...story, estimates: [...story.estimates, estimate] } };
 }
 
-function revote(room: RevealedRoom): VotingRoom | Refusal {
-  if (room.story.round >= MAX_ROUNDS) return refuse("too_many_rounds");
-  const { outcome, ...rest } = room;
-  return { ...rest, phase: "voting", story: { ...room.story, round: room.story.round + 1, cards: [] } };
+function reveal(room: Room): RevealedRoom | Refusal {
+  if (room.phase === "revealed") return { refused: "already_revealed" };
+  if (room.phase !== "voting") return { refused: "voting_closed" };
+  const outcome = outcomeOf(currentHand(room.story));
+  if (outcome.kind === "waiting") return { refused: "no_cards_yet" };
+  return { ...room, phase: "revealed", outcome };
 }
 
-function recordEstimate(room: Room, { by, card }: { by: Participant; card: Card }): VotingRoom | Refusal {
-  if (room.phase !== "voting") return refuse("voting_closed");
-  if (!by.inRoom) return refuse("not_in_room");
-  return { ...room, story: { ...room.story, cards: [...room.story.cards, card] } };
+function revote(room: Room): VotingRoom | Refusal {
+  if (room.phase !== "revealed") return { refused: "not_revealed" };
+  if (room.story.round >= MAX_ROUNDS) return { refused: "too_many_rounds" };
+  const story = { ...room.story, round: room.story.round + 1 };
+  return { phase: "voting", members: room.members, story };
 }
-
-type Participant = { readonly name: string; readonly inRoom: boolean };
 ```
 
-Each guard is one line that reads "if this, refuse with that". `reveal` takes a `VotingRoom`, so "reveal a
-lobby" is not a refusal to write. It is a call that does not compile. Where the state is not known until the
-code runs, as in `recordEstimate`, the guard and its word say it.
+The new voting room deliberately leaves the old outcome out. A spread of the whole revealed room could leak
+that property into serialized data despite the return type. `readonly` also permits changes through mutable
+aliases. Check the actual output keys and the original input after each command.
 
-### One table per word
+## Sentences and effects
 
 ```ts
-const SENTENCES = {
-  voting_closed: "Voting is closed.",
-  no_cards_yet: "Nobody has played a card yet.",
-  too_many_rounds: "This story has had its three rounds.",
-  not_in_room: "You are not in this room.",
-} satisfies Record<Reason, string>;
+type Locale = "en" | "ja";
+const sentences = {
+  en: {
+    voting_closed: "Voting is closed.",
+    not_in_room: "You are not in this room.",
+    already_revealed: "The cards are already visible.",
+    no_cards_yet: "Nobody has played a card yet.",
+    not_revealed: "Reveal the cards before voting again.",
+    too_many_rounds: `A story can have at most ${MAX_ROUNDS} rounds.`,
+  },
+  ja: {
+    voting_closed: "投票は締め切られました。",
+    not_in_room: "この部屋に参加していません。",
+    already_revealed: "カードはすでに公開されています。",
+    no_cards_yet: "まだ誰もカードを出していません。",
+    not_revealed: "再投票の前にカードを公開してください。",
+    too_many_rounds: `投票は1件につき${MAX_ROUNDS}回までです。`,
+  },
+} satisfies Record<Locale, Record<Reason, string>>;
 ```
 
-A reason with no sentence does not compile. The same form holds a rule, a price, or a next state per word.
+For `const result = reveal(room)`, test `"refused" in result` on that known union. Return
+`sentences[locale][result.refused]` on refusal. Verify actual rendered text too. The key check permits an
+empty string and cannot check an external translation file.
 
-## Keep the meaning TypeScript readers already know
+On success, persist against the version you read. If the version changed, reload and re-evaluate the rule
+before retrying when the operation permits retries. Test two competing writers and duplicate delivery.
+Keep network errors distinct from domain refusals. Emit effects only for a successful write and use the
+project's transaction or outbox protocol where delivery matters.
 
-A dialect uses the host's grammar. It does not give that grammar a second meaning.
+## Review prompts
 
-- A function that starts with `is` returns a boolean and changes nothing. When it can narrow, write the
-  type predicate.
-- A thrown error is for what no person caused: a bug, a lost connection. A refusal the domain expects is a
-  returned value, so the caller's types hold it.
-- `readonly` data and a returned new value. A command that changes its argument cannot be read as a sentence
-  about before and after.
-- `async` belongs to the edge that loads and saves. A rule or a command of plain values is asked without
-  `await`.
-- A literal union for a set of words, not `enum`: the word in the code is the word in the data, and Node's
-  type stripping runs it.
-- One spelling for a word in every layer. If the data says `voting_closed`, the code does not say
-  `VotingClosed`.
+- Can a caller construct a revealed room without a decision? Does the parser reject invalid data at runtime?
+- If a visitor tries to vote after reveal, which refusal wins? Does an earlier round affect the new hand?
+- Try zero, all `?`, coffee plus a number, and round 3. Check the state, payload and rendered sentence.
+- For a language-service rename, inspect string keys, routes, serialized values and consumers outside the
+  TypeScript project. Check the emitted API and wire data before treating it as a local refactoring.
 
-## Words that are not the domain's
+## Sources
 
-| Instead of | Say |
-| --- | --- |
-| `RoomManager`, `EstimateService`, `RevealHandler` | The verb as a function: `reveal(room)` |
-| `process`, `handle`, `execute`, `run` | The domain's verb |
-| `status`, `type`, `data`, `info`, `flag` | The domain's noun: `phase`, `kind`, `card` |
-| `status === 2`, `type === "poker"` | A literal the domain says: `phase === "revealed"` |
-| `reveal(room, true)` | A second verb, or a named role: `forceReveal(room)` |
-| `outcome?: number` and `agreed: boolean` on one type | A union with a `kind` |
-| `string` for an id, a face, a reason | The literal union or the branded type |
-| `as Room`, `any`, `room.outcome!` | A type predicate, or a state type that has the field |
-| A decorator, a `Proxy`, a key built with `+` | A plain function and an `as const` table |
-
-When the code needs a word the domain does not have yet, stop and ask for the word. A name made of framework
-words (`RoomStateTransitionValidator`) is a sign that the domain word is missing.
+[Parse, don’t validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/),
+[Easy domain modelling with types](https://blog.ploeh.dk/2016/11/28/easy-domain-modelling-with-types/),
+[TypeScript narrowing](https://www.typescriptlang.org/docs/handbook/2/narrowing.html),
+[readonly properties](https://www.typescriptlang.org/docs/handbook/2/objects.html#readonly-properties),
+[satisfies](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html) and
+[type predicates](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html).

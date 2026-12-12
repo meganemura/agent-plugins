@@ -1,161 +1,139 @@
 # Writing the dialect in Ruby and Rails
 
-Read this when you write or review domain code in a Ruby project. The aim is code a person of the domain can
-read aloud: every name is the domain's word, and every piece of grammar is Ruby's or Rails's own, used with
-the meaning its readers already know.
+Use the team's vocabulary and the forms already present in its Rails app. Start with one decision a person
+can verify. The examples use Ruby 3.3 and Active Record 8. The plain Ruby values run without Rails.
 
-## The same rule, twice
+## Who should answer?
 
-In the framework's words:
+A controller asks whether to reveal the current hand. Consider two otherwise identical stories in round 2.
+One has a single estimate from round 1. The other also has a zero in round 2. The first must refuse
+`:no_cards_yet`. The second can reveal agreement on zero.
 
-```ruby
-def reveal
-  room = Room.find(params[:id])
-  act = room.acts.where(position: room.current_position).first
-  if room.status == 1 && act.estimates.where(round: act.round).count > 0
-    room.update(status: 2)
-    redirect_to room
-  else
-    redirect_to room, alert: "Cannot reveal"
-  end
-end
-```
-
-In the dialect:
-
-```ruby
-def reveal!
-  refuse :already_revealed if revealed?
-  refuse :no_cards_yet if current_story.unplayed?
-  transition! :revealed
-end
-```
-
-The second has no new mechanism. It has `?` methods, `!` methods, an association with the domain's name, and
-three domain words. And each question goes to the thing that knows the answer: the room knows its phase, the
-story knows whether anyone has played.
-
-## First, who is asked
-
-Words come second. A domain word on the wrong object is an extra hop for the reader, and nothing more. This
-has domain words everywhere and is harder to read than the controller it replaced:
-
-```ruby
-class RevealPolicy
-  def self.revealable?(room)
-    story = room.stories.find_by(position: room.current_position)
-    room.phase == "voting" && story.cards.where(round: story.round).any?
-  end
-end
-
-class RoomRevealer
-  def self.reveal!(room)
-    raise Room::Refused, :cannot_reveal unless RevealPolicy.revealable?(room)
-    room.update!(phase: "revealed")
-  end
-end
-```
-
-The reader opens three files to learn one rule. `RevealPolicy` knows the columns of a room, of a story and of
-a card, so a change to any of them breaks it. Two refusals became one, because the caller can no longer tell
-them apart. Placed, each line asks one thing of the thing that holds the facts:
-
-```ruby
-class Room < ApplicationRecord
-  def reveal!
-    refuse :already_revealed if revealed?
-    refuse :no_cards_yet if current_story.unplayed?
-    transition! :revealed
-  end
-end
-
-class Story < ApplicationRecord
-  def unplayed? = cards.where(round: round).none?
-end
-```
-
-Check the placing before you choose the words:
-
-- **Ask the one that holds the facts.** A method reads mostly the data of its own object. When it reads
-  another object's data more than its own, it belongs there.
-- **Ask a neighbour, not a neighbour's parts.** `current_story.unplayed?`, not
-  `current_story.cards.where(round: current_story.round).none?`. The second line is the story's rule written
-  in the room.
-- **Every name hides something.** If the body is one call with the same arguments, the name is a hop with
-  nothing behind it. Inline it.
-- **A name promises what the body does, and no more.** A `?` that writes, or a `reveal!` that also sends
-  mail, makes every later reader check the body.
-- **A word seen once is not yet a word.** Keep the line where it is until the domain names it or a second
-  place needs it. When an extracted method grows an argument that switches what it does, inline it back.
-- **One command reads in one place.** Guards, then the change, top to bottom. Each thing it asks is one
-  question. A rule spread over five small objects is not five times clearer.
-
-Make each placing with a step a tool replays, not by hand, so it lands as a refactoring that nobody reads
-(see the shape-first skill). In a project that Steep or scarp checks, tydy does these and refuses while the
-types leave a call unsettled:
-
-| The placing | The step |
+| Where the question is asked | What a reader has to know |
 | --- | --- |
-| A method reads only the facts of one argument | `tydy move 'Room#unplayed?' story`: the argument becomes `self`, and `unplayed?(story)` becomes `story.unplayed?` |
-| A line reads another object's facts inside a longer method | `tydy extract app/models/room.rb:41-41 unplayed?`, then the move |
-| A hop with nothing behind it | `tydy inline METHOD` |
-| A name that says how, or hides `Kernel#open` | `tydy rename METHOD NEW` |
+| Controller calls `room.current_story.estimates.where(round: room.current_story.round).exists?` | Table layout, which round counts, which guard comes first |
+| `RevealPolicy` repeats the query, `RoomRevealer` changes the phase | Same facts spread across two more files. A boolean also loses the reason |
+| Controller calls `room.reveal!` | Room guards the phase, Story selects its estimates, PokerRound decides the outcome |
 
-A step the tool refuses names the untyped value in the way. Give it a type and run the step again; do not
-make the move by hand. Changing positional arguments to keywords (`record!(score, by: person)`) has no such
-step: it is a hand edit, and a person reads it with the behavior change.
+Move a query to the object that owns the facts. Keep transaction and error handling visible. A separate
+policy earns its place when it really varies independently, for example by tournament rules. A controller
+can translate a refusal into an HTTP response without learning how a story stores votes.
 
-## Where a domain word goes
+When refactoring an existing boolean check, preserve the original reason, guard order and timing of the
+read first. Introducing more precise reasons is a separate behavior change.
 
-| You want to say | Ruby and Rails already have | Reads as |
+## Where a word goes
+
+| Meaning | Ruby or Rails form | Example |
 | --- | --- | --- |
-| The thing is in a state | `enum`, a `?` method | `room.voting?` |
-| The things that are in a state | A scope | `room.stories.open` |
-| A part of the thing, by its role | An association with `class_name` or a scope | `room.host`, `contest.finalists` |
-| A person does something | A method named by the domain's verb, with `!` when it raises | `room.reveal!` |
-| Who, what, and with what | Keyword arguments | `room.record_estimate!(by: aki, card: Card["8"])` |
-| "No, because ..." | One error class that carries a reason symbol | `refuse :voting_closed` |
-| A fixed set of words | A frozen constant | `Card::FACES`, `Room::TRANSITIONS` |
-| A value with its own rules | `Data.define`, with `[]` to make one | `Card["coffee"]`, `Points[5]` |
-| One value is more than another | `Comparable` | `high > low`, `cards.max`, `points.clamp(low, high)` |
-| A question about many things | Enumerable | `cards.all?(&:number?)`, `cards.tally`, `cards.minmax` |
-| A decision with several answers | A small object, and `case/in` to read it | `in { agreed: points }` |
-| A span of time or a count | ActiveSupport durations, a range | `VOTING_WINDOW = 2.minutes`, `(1..MAX_ROUNDS)` |
-| The same question, asked of the owner | `delegate` | `delegate :open?, to: :current_story, prefix: :story` |
+| Phase, question, collection | `enum`, predicate, relation or scope | `room.voting?`, `Room.voting.order(:id)` |
+| A part by its role | Association with a domain name | `room.current_story` |
+| A command and its roles | Verb with keyword arguments | `room.record_estimate!(by: aki, card: Card["8"])` |
+| Refusal | One exception with a stable reason | `refuse :voting_closed` |
+| A value with a finite vocabulary | `Data.define` and a checked constructor | `Card["coffee"]` |
+| A calculation over values | Enumerable on comparable inputs | `points.minmax`, `cards.any?(&:break?)` |
+| A decision with data | Tagged hash and `case/in` | `in { kind: :agreed, on: points }` |
+| A duration or interval | Active Support duration or Ruby range | `2.minutes`, `1..MAX_ROUNDS` |
 
-## The forms, as code
+A `?` method is a query here. Ruby's `!` convention signals a more dangerous variant, often beside a safer
+method. Rails pairs `save` and `save!`. **This app** uses `!` on commands that raise a domain refusal.
+Follow the project's convention. A suffix cannot tell you which errors a call raises.
 
-### States and collections
+## Values and decisions
+
+Keep parsed values separate from persisted estimates. Store a canonical frozen face because `Data` freezes
+the outer object only. Cards include coffee and uncertainty, so compare the points of numeric cards alone.
 
 ```ruby
-class Room < ApplicationRecord
-  enum :phase, { lobby: "lobby", voting: "voting", revealed: "revealed", finished: "finished" },
-    instance_methods: false
+class Card < Data.define(:face)
+  FACES = %w[0 1 2 3 5 8 13 ? coffee].map(&:freeze).freeze
 
-  has_many :stories, -> { order(:position) }
-  has_many :participants
-  belongs_to :host, class_name: "Participant"
+  def self.[](face) = new(face: face)
 
-  def voting? = phase == "voting"
-  def revealed? = phase == "revealed"
+  def initialize(face:)
+    known = FACES.find { |word| word == face }
+    raise ArgumentError, "unknown card" unless known
+    super(face: known)
+  end
+
+  def break? = face == "coffee"
+  def unsure? = face == "?"
+
+  def points
+    Integer(face, 10) unless break? || unsure?
+  end
+end
+```
+
+In this example coffee takes precedence. A question mark abstains when there are numbers. All question
+marks mean `unsure`. An empty hand is still waiting. These are example policies to check with the team.
+
+```ruby
+class PokerRound
+  def initialize(cards) = @cards = cards
+
+  def outcome
+    return { kind: :waiting } if @cards.empty?
+    return { kind: :break } if @cards.any?(&:break?)
+
+    points = @cards.filter_map(&:points)
+    return { kind: :unsure } if points.empty?
+
+    low, high = points.minmax
+    return { kind: :agreed, on: low } if low == high
+    { kind: :split, low: low, high: high }
+  end
+end
+```
+
+At the presentation boundary, match the tag and its payload. A `case/in` without `else` raises
+`NoMatchingPatternError` at runtime for an unhandled case. Exercise every branch. Use the app's locale
+files for translated sentences.
+
+```ruby
+def describe_outcome(outcome)
+  case outcome
+  in { kind: :waiting }            then "Waiting for cards."
+  in { kind: :break }              then "Time for a break."
+  in { kind: :unsure }             then "Nobody gave a number."
+  in { kind: :agreed, on: }        then "Agreed on #{on}."
+  in { kind: :split, low:, high: } then "Split from #{low} to #{high}."
+  end
+end
+```
+
+## Active Record commands
+
+This slice has one current story per voting or revealed room. An estimate belongs to a story, participant
+and round. The example retains all submissions. Use the project's actual uniqueness and replacement rules.
+`by` is the authenticated participant loaded by the caller.
+
+```ruby
+class Participant < ApplicationRecord
+  belongs_to :room
+end
+
+class Estimate < ApplicationRecord
+  belongs_to :story
+  belongs_to :participant
 end
 
 class Story < ApplicationRecord
-  has_many :cards
-  scope :open, -> { where(closed_at: nil) }
-  scope :estimated, -> { where.not(agreed_points: nil) }
+  belongs_to :room
+  has_many :estimates
+
+  def outcome
+    faces = estimates.where(round: round).pluck(:face)
+    PokerRound.new(faces.map { |face| Card[face] }).outcome
+  end
+
+  def record!(by:, card:)
+    estimates.create!(round: round, participant: by, face: card.face)
+  end
+
+  def next_round! = update!(round: round + 1)
 end
 
-room.stories.open.estimated
-Room.voting.where(host: aki)
-```
-
-`enum` gives `Room.voting` and stores the word itself. It also gives `room.voting!`, which writes the column
-with no rule asked. `instance_methods: false` leaves that out, and the state moves only through the commands.
-
-### Commands
-
-```ruby
 class Room < ApplicationRecord
   class Refused < StandardError
     attr_reader :reason
@@ -166,22 +144,39 @@ class Room < ApplicationRecord
     end
   end
 
-  TRANSITIONS = {
-    lobby: [ :voting ],
-    voting: [ :revealed ],
-    revealed: [ :voting, :finished ]
-  }.freeze
+  MAX_ROUNDS = 3
+  NEXT_PHASE = { "voting" => :revealed, "revealed" => :voting }.freeze
+
+  enum :phase, { lobby: "lobby", voting: "voting", revealed: "revealed", finished: "finished" },
+    instance_methods: false
+  has_one :current_story, class_name: "Story"
+  has_many :participants
+
+  def voting? = phase == "voting"
+  def revealed? = phase == "revealed"
 
   def record_estimate!(by:, card:)
     with_lock do
       refuse :voting_closed unless voting?
-      refuse :not_in_room unless by.in?(participants)
-      current_story.cards.create!(participant: by, face: card.face)
+      refuse :not_in_room unless participants.exists?(id: by.id)
+      current_story.record!(by: by, card: card)
+    end
+  end
+
+  def reveal!
+    with_lock do
+      refuse :already_revealed if revealed?
+      refuse :voting_closed unless voting?
+      decision = current_story.outcome
+      refuse :no_cards_yet if decision.fetch(:kind) == :waiting
+      transition! :revealed
+      decision
     end
   end
 
   def revote!
     with_lock do
+      refuse :not_revealed unless revealed?
       refuse :too_many_rounds if current_story.round >= MAX_ROUNDS
       current_story.next_round!
       transition! :voting
@@ -190,96 +185,59 @@ class Room < ApplicationRecord
 
   private
 
-  def refuse(reason) = raise(Refused, reason)
+  def refuse(reason) = raise(Refused.new(reason))
 
   def transition!(to)
-    refuse :illegal_transition unless TRANSITIONS.fetch(phase.to_sym).include?(to)
+    raise ArgumentError, "unexpected transition" unless NEXT_PHASE.fetch(phase) == to
     update!(phase: to)
   end
 end
 ```
 
-Each guard is one line that reads "refuse this, unless that". The rule and its word sit side by side, so a
-person can check the rule without reading the rest.
+### What the example relies on
 
-### Values
+- `with_lock` reloads and locks the room within a transaction on adapters supporting row locks. Start with a
+  persisted, clean record. All competing writers, including changes to membership and votes, must coordinate
+  on the same room or use an equivalent concurrency protocol. A lock on a parent does not automatically lock
+  its children. Enforce uniqueness and ownership in storage too. Test races on the production database engine.
+- `instance_methods: false` suppresses enum predicates and bang writers. The two predicates above are explicit.
+  The ordinary setter, `update_all` and SQL still exist. Check bypasses if the model relies on one writer.
+- Rescue only `Room::Refused` at the caller, outside the transaction. Let storage errors surface separately.
+  If the command joins a larger transaction, let the exception escape that transaction or isolate its writes
+  in a savepoint. Reload objects after a rollback. Check notifications after a real commit in isolated storage.
+- Render each reason with the real interpolation values, for example
+  `I18n.t!("rooms.refusals.#{error.reason}", locale: locale, fallback: false)` with the I18n fallbacks backend.
+  Assert a nonempty sentence per supported locale. Also test what the person actually sees.
 
-```ruby
-class Card < Data.define(:face)
-  include Comparable
+## Move the rule without changing it
 
-  FACES = %w[0 1 2 3 5 8 13 ? coffee].freeze
+When the project already uses [tydy](https://github.com/meganemura/tydy) with Steep or scarp, plan a step
+first. Check the installed version and replace the sample names and line range with the project’s own.
 
-  def self.[](face) = new(face: face.to_s)
-
-  def initialize(face:)
-    raise ArgumentError, "no such card: #{face}" unless FACES.include?(face)
-    super
-  end
-
-  def number? = face.match?(/\A\d+\z/)
-  def unsure? = face == "?"
-  def break? = face == "coffee"
-  def points = number? ? Integer(face) : nil
-  def <=>(other) = number? && other.number? ? points <=> other.points : nil
-  def to_s = face
-end
-
-Card["8"] > Card["5"]        # => true
-Card["coffee"].break?        # => true
-[ Card["3"], Card["13"] ].max # => Card["13"]
-```
-
-### Rules
-
-A rule takes values and answers in the domain's words. Enumerable carries most of the sentence:
-
-```ruby
-class PokerRound
-  def initialize(cards) = @cards = cards
-
-  def outcome
-    return { waiting: true } if @cards.empty?
-    return { break: true } if @cards.any?(&:break?)
-
-    low, high = @cards.select(&:number?).minmax
-    low == high ? { agreed: low.points } : { split: low.points..high.points }
-  end
-end
-
-case PokerRound.new(cards).outcome
-in { agreed: points } then story.agree_on!(points)
-in { split: range }   then room.discuss!(range)
-in { break: true }    then room.pause!
-in { waiting: true }  then nil
-end
-```
-
-## Keep the meaning Ruby readers already know
-
-A dialect uses the host's grammar. It does not give that grammar a second meaning.
-
-- `!` means "this method raises" (`save!` beside `save`), or "this one changes the receiver" beside one that
-  does not. A command has it because it raises `Refused`. It never means "this is a command".
-- `?` returns `true` or `false`, and asks without changing anything.
-- A scope returns a relation, so it chains. A scope that returns an array or `nil` breaks the sentence.
-- `==`, `<=>` and `hash` agree with each other. `Data` and `Comparable` keep that for you.
-- `to_s` is for a person and `inspect` is for a developer.
-- A keyword names the role of the argument (`by:`, `card:`), not its type (`participant_id:`).
-
-## Words that are not the domain's
-
-| Instead of | Say |
+| Goal | Plan |
 | --- | --- |
-| `RoomManager`, `EstimateService`, `RevealProcessor` | The thing and its verb: `room.reveal!` |
-| `process`, `handle`, `execute`, `perform` | The domain's verb |
-| `status`, `type`, `data`, `info`, `flag` | The domain's noun: `phase`, `kind`, `card` |
-| `update(phase: "revealed")` from a controller | `reveal!` |
-| `where(closed_at: nil)` outside the model | `Story.open` |
-| `reveal!(true)`, `reveal!(force: true)` | A second verb: `force_reveal!` |
-| `status == 2`, `kind == "poker"` | `revealed?`, `poker?` |
-| `cards.map(&:points).compact.uniq.size == 1` in a view | `round.agreed?` |
-| `define_method`, `method_missing`, a class-level mini-language | A plain `def` and a constant |
+| Extract a question | `bundle exec tydy extract app/models/room.rb:41-41 unplayed?` |
+| Let the argument answer it | `bundle exec tydy move 'Room#unplayed?' story` |
+| Remove a redundant hop | `bundle exec tydy inline 'Room#open_for_voting?'` |
+| Give a method its domain name | `bundle exec tydy rename 'Story#empty?' unplayed?` |
+| Name the last positional argument | `bundle exec tydy keyword 'Room#record!' card` |
 
-When the code needs a word the domain does not have yet, stop and ask for the word. A name made of framework
-words (`RoomStateTransitionValidator`) is a sign that the domain word is missing.
+Check blockers and assumptions before applying a plan with `--write`. Fix a missing type only when the
+contract supports it. Recheck templates, callbacks, dynamic sends and public callers. Changing a positional
+argument to a keyword can break outside clients. Treat the tool's verdict and observed behavior separately.
+
+## Review prompts
+
+- When replacing `RoomManager.process` with `room.reveal!`, where did the transaction, authorization and
+  notifications go? Keep framework-required names such as a job's `perform` at the boundary.
+- Does a visitor in a closed room get `:voting_closed` first? Does a refused call leave all rows untouched?
+- Can a past estimate leak into a revote? Check a zero, an all-`?` hand, repeated reveal and rounds 2 and 3.
+- Does a query like `agreed?` use the same decision as the command? Try a mixed hand before simplifying it.
+
+## Sources
+
+[Ruby method names](https://docs.ruby-lang.org/en/3.3/syntax/methods_rdoc.html),
+[Data](https://docs.ruby-lang.org/en/3.3/Data.html),
+[Active Record enums](https://api.rubyonrails.org/v8.0.2/classes/ActiveRecord/Enum.html),
+[pessimistic locking](https://api.rubyonrails.org/v8.0.2/classes/ActiveRecord/Locking/Pessimistic.html) and
+[transaction callbacks](https://guides.rubyonrails.org/active_record_callbacks.html#transaction-callbacks).

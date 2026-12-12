@@ -1,7 +1,7 @@
 {
   "name": "reshape",
-  "version": "0.1.0",
-  "description": "Skills for reshaping an app while a machine checks its behavior. shape-first splits a finished change into a refactoring shown to keep behavior, which merges without review, and the smallest behavior change, which a person reads. domain-dialect builds a project's own check that the app's domain dialect, the domain said in the grammar of its language and framework, changed only where a change meant them to.",
+  "version": "0.2.0",
+  "description": "Separate refactoring from behavior changes with shape-first. Use domain-dialect to place rules in domain code and check decisions, refusals, effects and user-facing text against the intended change.",
   "author": {
     "name": "meganemura",
     "url": "https://github.com/meganemura"
