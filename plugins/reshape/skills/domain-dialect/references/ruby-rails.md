@@ -216,8 +216,10 @@ The [story exercise](../../tydy/references/move.md) shows how to extract a query
 and remove the temporary variable. Check which guard runs first and whether the move exposes a new
 public method. Keep the lock in the room. Fetching estimates before acquiring it can change the decision.
 
-When two callers repeat a calculation, [reuse the helper](../../tydy/references/reuse.md) after each
-caller's guard. If the rule has a fixed limit, [move the literal](../../tydy/references/limit.md) and
+When two callers repeat a calculation, [name the input and reuse the helper](../../tydy/references/reuse.md)
+after each caller's guard. If a boolean controls visibility, [trace the reads](../../tydy/references/visibility.md)
+before introducing wrappers or passing a whole record. A hidden result can still trigger a query.
+If the rule has a fixed limit, [move the literal](../../tydy/references/limit.md) and
 check how the destination loads. If two state machines happen to share the same symbols,
 [separate their types](../../tydy/references/cases.md) before changing either one.
 

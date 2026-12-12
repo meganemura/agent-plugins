@@ -23,6 +23,32 @@ def snapshot
   Dir["{lib,sig}/**/*", "probe.rb"].select { |path| File.file?(path) }.sort.to_h { |path| [path, File.binread(path)] }
 end
 
+# Move the entire subclass to the extension, as in the alternate rename trial.
+def check_missing_subclass(refs)
+  Dir.mktmpdir("reshape-subclass") do |dir|
+    FileUtils.cp_r(%w[Steepfile lib sig probe.rb], dir)
+    Dir.chdir(dir) do
+      %w[lib/game.rb sig/game.rbs].each do |path|
+        File.write(path, File.read(path).sub("class TimedStory < Story\nend\n", ""))
+      end
+      File.write("probe.rb", File.read("probe.rb").sub("class TimedStory\n", "class TimedStory < Story\n"))
+      run("bundle", "exec", "steep", "check", "-j1")
+      before = snapshot
+      rename = %w[bundle exec tydy rename Story#done? at_limit? --checker steep]
+      [[refs, "complete", false], [rename, "verdict", "refused"]].each do |args, key, expected|
+        rows = run(*args, expected: 1).lines.map { |line| JSON.parse(line) }
+        blockers = rows.filter_map { |row| row["blocker"] }
+        missing = blockers.any? do |b|
+          b["path"] == "probe.rb" && b["reason"].include?("missing from its RBS descendants")
+        end
+        raise rows.inspect unless missing && rows.last.dig("result", key) == expected
+        raise "refusal changed files" unless before == snapshot
+        run(RbConfig.ruby, "probe.rb")
+      end
+    end
+  end
+end
+
 # Check the proposed contract on a second copy. The main exercise keeps the concrete type.
 def check_wider_contract(candidate)
   Dir.mktmpdir("reshape-interface") do |dir|
@@ -65,7 +91,21 @@ def exercise_step(command, expected)
     raise result.inspect unless result["complete"] && result["references"] == 3
     if expected == :story_refs
       raise result.inspect unless result["family"] == ["::Story#done?"]
+      check_missing_subclass(args)
     end
+  when :split_flag
+    calls = rows.filter_map { |row| row["candidate"]&.values_at("from", "to") }
+    raise rows.inspect unless calls == [["board.caption(vote, true)", "board.masked(vote)"],
+                                       ["board.caption(vote, false)", "board.revealed(vote)"]]
+    excluded = rows.filter_map { |row| row.dig("excluded", "line") }
+    raise rows.inspect unless excluded == [33] && result["candidates"] == 2
+    raise rows.inspect unless result["ruby"] == ["def masked(vote) = self.caption(vote, true)",
+                                                "def revealed(vote) = self.caption(vote, false)"]
+  when :preserve_object
+    candidate = rows.filter_map { |row| row["candidate"] }.fetch(0)
+    sites = rows.filter_map { |row| row["site"]&.values_at("line", "object") }
+    raise rows.inspect unless result["verdict"] == "suggested" && sites == [[13, "vote"]]
+    raise rows.inspect unless candidate["entry"] == ["number = vote.round", "points = vote.points"]
   when :fits
     candidates = rows.filter_map { |row| row.dig("candidate", "name") }
     raise rows.inspect unless result.values_at("method", "keyword", "expected") == %w[::Room#record by ::String]
@@ -106,7 +146,7 @@ def exercise_step(command, expected)
     raise "no edits for #{command}" if before == snapshot
     if %w[inline-type extract-type].include?(args[3])
       raise "unexpected Ruby edit" unless before["lib/game.rb"] == File.binread("lib/game.rb")
-    elsif %w[data-keywords inline-call].include?(args[3])
+    elsif %w[data-keywords inline-call split-local].include?(args[3])
       raise "unexpected RBS edit" unless before["sig/game.rbs"] == File.binread("sig/game.rbs")
     end
   else
@@ -180,9 +220,12 @@ end
 exercise("data-keywords", ["checked"]) do |code|
   raise code unless code.include?("Vote.new(round: current_round, points: score)")
 end
-exercise("reuse", ["checked", "checked"]) do |code, signature|
-  raise code unless code.include?("distinct_scores(cards)") && code.scan(".uniq.sort").size == 1
+exercise("reuse", ["checked", "checked", "checked"]) do |code, signature|
+  raise code unless code.include?("scores = cards.compact\n    distinct_scores(scores)") && code.scan(".uniq.sort").size == 1
   raise signature unless signature.include?("private def distinct_scores:")
+end
+exercise("visibility", [:split_flag, :preserve_object]) do |code|
+  raise code unless code.include?("board.caption(vote, voting)") && code.include?("label(vote.round, vote.points)")
 end
 exercise("limit", ["checked", "checked", :refs, "checked"]) do |code, signature|
   raise code if code.include?("Defaults") || signature.include?("Defaults")

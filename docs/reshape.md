@@ -19,6 +19,9 @@ The [marketplace](../.claude-plugin/marketplace.json) takes the `skills` directo
 The [reshape manifest](../plugins/reshape/.claude-plugin/plugin.json) depends on that entry. Claude Code
 can update the guide independently using its Git revision. An installed guide is a snapshot. The
 project's locked gem can be older or newer, so check its CLI before using a command.
+At `7480522` the upstream README links to separate command and refusal guides. The gem's
+file list includes the README and `docs/calls.md` but omits those guides. Use the installed
+skill for guidance and the local CLI to check a plan even when a README link is unavailable.
 
 Maintain command syntax, constraints and example output alongside the CLI in tydy. Change reshape when
 the integration, a design decision or a caller check changes. For example, making a keyword mandatory
@@ -147,8 +150,8 @@ as expected during development.
 
 ### Check a Ruby refactoring through the caller
 
-The [tydy integration test](../test/tydy_examples.rb) exercises ten small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `94065c6`](https://github.com/meganemura/tydy/commit/94065c627f9f64b3e5baee217e1261bbb253c06a),
+The [tydy integration test](../test/tydy_examples.rb) exercises eleven small projects extracted from
+Markdown. We used Ruby 3.3.6, [tydy revision `7480522`](https://github.com/meganemura/tydy/commit/7480522919750d10507f928f8b14f779e8c3c87d),
 Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
 first operation and after every step, including refusal.
 
@@ -161,24 +164,34 @@ first operation and after every step, including refusal.
 | Locate the reader → compare a delegate with an interface | The round gains no new public method. The proposed interface would let the board count all six cards in a deck as votes |
 | Bypass one forwarding call with `inline-call` | A downstream override doubles the score. Only preview loses the multiplier, even though the wrapper and RBS stay intact |
 | Label one Data constructor call | The round and score stay in the right fields. A positional constructor call still produces the same vote |
-| Extract → use the helper | Both callers sort and deduplicate. A read that would raise during voting stays behind the guard |
+| Split the second assignment → extract → use the helper | Both callers sort and deduplicate. Reveal keeps zero, drops unanswered cards and skips the fetch during voting |
+| Compare wrappers with passing a whole vote | Hidden votes stay unread. A visible vote supplies the round before the points. A missing round prevents the second read |
 | Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
 | Inspect cases before and after inlining and extracting an alias | The guard still handles `:closed` and only `:paused` reaches the fallback. The alias changes which values `fill-case` reports on this version of Steep |
 
 In the [rename exercise](../plugins/reshape/skills/tydy/references/rename.md), we tried two unsafe
-renames in separate copies with the previous revision `07e3e1a`. Both reported `proven` and passed
+renames in separate copies with revision `07e3e1a`. Both reported `proven` and passed
 Steep. Calling `at_limit?` reached the timer on a timed story, changing the third flag from true
 to false. Renaming the private helper changed the exported key from `"flags"` to `"round_flags"`.
 Revision `94065c6` refuses both plans.
 
 We then defined the subclass entirely in the extension outside the Steepfile, with no RBS entry.
 On `94065c6`, `refs` still reported `complete: true` and the shorter rename reported `proven`.
-The third flag changed again. On round two both predicates return false, so we also check the
-class supplying the call with `TracePoint`. This catches the switch even when the values agree.
+The third flag changed again. On `7480522` the same extension makes `refs` report
+`complete: false` and blocks the rename. The integration test checks both outcomes on a separate
+copy and verifies that the refusal leaves the files intact. Keep the `TracePoint` check for
+receivers the project cannot see. On round two both predicates return false.
 
-The upstream [Lean experiment](https://github.com/meganemura/tydy/blob/94065c627f9f64b3e5baee217e1261bbb253c06a/verification/rename/README.md)
-models dispatch along a supplied inheritance path under explicit assumptions. The CLI does not
-run Lean. Check receiver coverage and the effect of observing the method name separately.
+The upstream [Lean experiments](https://github.com/meganemura/tydy/blob/7480522919750d10507f928f8b14f779e8c3c87d/verification/rename/README.md)
+cover specific rename and local split scenarios under explicit assumptions. The CLI does not
+run Lean. The [reuse exercise](../plugins/reshape/skills/tydy/references/reuse.md) splits a
+local in a method taking a hash, a round and a boolean. This is outside the separate file
+verifier's single-string input contract. We check the resulting calls and the board's behavior.
+
+For the [visibility exercise](../plugins/reshape/skills/tydy/references/visibility.md) we tried
+each suggestion in its own copy. Both passed Steep and the caller probe. Moving the reads
+above the guard in another copy also passed Steep and still displayed `"?"`. The probe caught
+the early read. The integration test checks the suggestions and keeps the original files intact.
 
 In the [route exercise](../plugins/reshape/skills/tydy/references/routes.md), `refs` reports a complete
 result with an assumption about `rooms#reveal`. The ordinary rename plan succeeds but leaves that

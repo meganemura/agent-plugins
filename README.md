@@ -93,9 +93,9 @@ The [design record](docs/reshape.md) explains the evidence, trade-offs and earli
 The `/reshape:tydy` skill consults `/tydy:tydy`, checks the commands available in the project and tests the result through real callers.
 The examples cover five decisions.
 
-- Where does the rule belong? [Move a predicate](plugins/reshape/skills/tydy/references/move.md), [reuse a calculation](plugins/reshape/skills/tydy/references/reuse.md) or [move a limit and retire its old owner](plugins/reshape/skills/tydy/references/limit.md).
+- Where does the rule belong? [Move a predicate](plugins/reshape/skills/tydy/references/move.md), [separate cards from scores and share a calculation](plugins/reshape/skills/tydy/references/reuse.md) or [move a limit and retire its old owner](plugins/reshape/skills/tydy/references/limit.md).
 - How should callers express it? [Rename a predicate while preserving subclass behavior and exported keys](plugins/reshape/skills/tydy/references/rename.md), [label one Data constructor call](plugins/reshape/skills/tydy/references/data-keywords.md) or [introduce a keyword and check which name belongs there](plugins/reshape/skills/tydy/references/keyword.md).
-- What would a suggestion change? [Compare a public delegate with a wider interface](plugins/reshape/skills/tydy/references/cards.md) and see how an unused deck could count as six votes.
+- What would a suggestion change? [Compare a public delegate with a wider interface](plugins/reshape/skills/tydy/references/cards.md) or [check that simplifying arguments keeps hidden votes unread](plugins/reshape/skills/tydy/references/visibility.md).
 - Who relies on the old method? [Follow a route to its public action](plugins/reshape/skills/tydy/references/routes.md) or [test an external override before bypassing a wrapper](plugins/reshape/skills/tydy/references/inline-call.md).
 - Which states reach the fallback? [Separate two RBS types and inspect a case](plugins/reshape/skills/tydy/references/cases.md).
 

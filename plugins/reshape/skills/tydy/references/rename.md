@@ -116,9 +116,17 @@ still reach that definition. The shorter name would send the third call to the t
 the flag from true to false. The plan exits 1 and points to `TimedStory#at_limit?` in `probe.rb`.
 Leave that method intact. If the installed CLI accepts the plan, **do not write it**.
 
-The check relies on the hierarchy in RBS. In a separate trial with the subclass defined only in
-the Ruby extension, the shorter rename received `proven` and Steep passed. The third flag became
-false. Compare the classes loaded at runtime with the signatures before choosing the name.
+### Try a missing subclass in a separate copy
+
+Move the `TimedStory < Story` declaration entirely into `probe.rb`. Remove the empty class
+from both `lib/game.rb` and `sig/game.rbs`, and change `class TimedStory` in the probe to
+`class TimedStory < Story`. Steep still passes. Repeat the two queries above. On the tested
+revision, `refs` exits 1 with `complete: false` and the rename stops at the missing RBS
+relationship. Even choosing a fresh name cannot establish the missing inheritance.
+
+Discard this copy. In a real project, check the file that defines the subclass and describe
+its actual parent and methods in RBS. Run `refs` again and check the destination for collisions.
+Also inspect dynamically built classes and downstream extensions the project cannot see.
 
 ## 4. Retry the original rename
 

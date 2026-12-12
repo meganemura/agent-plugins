@@ -21,9 +21,10 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
    Follow the link for the current operation relative to **that skill's directory**. The links in
    the exercise table below resolve relative to this skill. Open only the guides needed for this step.
 3. Match the proposed operation to the installed CLI. The guide and the project's gem update independently.
-   If they disagree, check the README under `bundle info tydy --path` and the local plan. If the skill
-   is unavailable, use that README and the CLI directly. If the CLI or required checker is missing,
-   explain what is missing and give the proposed steps without claiming verification.
+   If they disagree or the skill is unavailable, check the README under `bundle info tydy --path`.
+   Follow its command and refusal guides when present. A packaged gem may omit those files.
+   Confirm support with the project's CLI and local plan. If the CLI or required checker is
+   missing, explain what is missing and give the proposed steps without claiming verification.
 4. Use the project's checker consistently. Some operations run Steep directly even when scarp is on
    PATH. Verify the requirements for the chosen operation before planning it. Use live Steep for
    those operations. Reuse a calls snapshot only for supported queries or plans on an unchanged tree.
@@ -40,7 +41,8 @@ supported operation from the loaded guide and apply the same checks below.
 | --- | --- | --- |
 | A guard digs into another object's data | [Extract the question, move it, inline the local](references/move.md) | The moved query reads only the target’s facts. Guard order stays the same |
 | A call chain hides a domain question | [Compare a delegate with an interface](references/cards.md) | Who gains a public method? Which other objects would the caller accept? |
-| Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
+| A reused local hides the input to a shared calculation | [Use `split-local`, then `extract` and `use-method`](references/reuse.md) | Check the value read on the right side. Keep the fetch behind the guard |
+| A flag controls when a helper may read a vote | [Review named wrappers and passing the whole vote](references/visibility.md) | Test both live choices, read order and which calls an exception skips |
 | One caller can skip a public wrapper | [Try `inline-call` with an external subclass](references/inline-call.md) | Compare the selected caller and a caller that still goes through the override |
 | A rename stops at `map(&:done?)` | [Expose the call, check inherited names and retry](references/rename.md) | Does each receiver still reach the same implementation? Does a method name appear in the output? |
 | A public action has no direct callers | [Keep the routed name and extract the decision](references/routes.md) | Dispatch from the route and check visibility, guard order and the response |
@@ -82,10 +84,10 @@ end
    inherited definitions before planning a rename. For an extraction, find the current statement
    lines with `nl -ba` and identify the inputs and the value the caller still needs.
 3. Before a rename, list the receivers that real callers can pass. A subclass can inherit the
-   old method without appearing in `family` and already answer the new name. Check reopenings,
-   extensions and subclasses missing from RBS. Exercise the caller with those receivers and
-   compare which class supplies the method as well as what it returns. If coverage is uncertain,
-   keep the rename for review.
+   old method without appearing in `family` and already answer the new name. If `refs` reports
+   a missing subclass, check the Ruby file and model its actual inheritance in RBS before retrying.
+   Check dynamic classes and external extensions separately. Compare which class supplies the
+   method as well as what it returns. If coverage is uncertain, keep the rename for review.
 
 ## Run one step at a time
 
@@ -98,6 +100,9 @@ stop after reviewing the evidence, even when the result includes proposed Ruby a
   handler can run before that assignment. Test the role of the value even if only one candidate fits.
 - With `delegate`, check the effect on public dispatch. With `extract-interface`, try an unintended
   input and save each `mapping`. A wider signature can turn a concrete reference into a blocker.
+- For `split-flag`, match each literal to the intended action and keep the original method for
+  runtime choices. Inspect every `excluded` call. For `preserve-object`, compare the proposed
+  `entry` reads with the order, guards and exception handling at each `site`.
 
 For a change, check the affected files, signature, expected call count and final `result`.
 An edit in a refused plan is only a proposal.
