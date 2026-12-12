@@ -64,6 +64,9 @@ fallback unreachable. Keep any new behavior in a separate patch.
 
 ## 2. Expand the shared alias
 
+If voting and chat will always share one concept and only its name is unclear, consider
+`rename-type` instead. Here a rename would still tie both signatures to one declaration.
+
 ```sh
 bundle exec tydy inline-type Board::status
 ```

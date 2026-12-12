@@ -147,8 +147,8 @@ as expected during development.
 
 ### Check a Ruby refactoring through the caller
 
-The [tydy integration test](../test/tydy_examples.rb) exercises eight small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `548c786`](https://github.com/meganemura/tydy/commit/548c786a881407eb597fad53da3d807051bd42a1),
+The [tydy integration test](../test/tydy_examples.rb) exercises ten small projects extracted from
+Markdown. We used Ruby 3.3.6, [tydy revision `07e3e1a`](https://github.com/meganemura/tydy/commit/07e3e1a43e2fd0e3c21c7201317e020b0d799acd),
 Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
 first operation and after every step, including refusal.
 
@@ -157,7 +157,9 @@ first operation and after every step, including refusal.
 | Extract → move → inline local | The room still checks voting first. A vote from an earlier round cannot unlock reveal. Story gains a public predicate |
 | Refused rename → block → retry | The refusal leaves the sources intact. The board still returns the same flags in order, including duplicates |
 | Inspect a routed action → decline the rename → extract its decision | Dispatch through `/reveal` still reaches a public action. The closed-room guard still wins when there are no cards |
-| Rename parameter → make it a keyword | The board still returns the player and score. An old positional caller raises `ArgumentError` |
+| Rename parameter → make it a keyword → inspect `fits` | The board still credits the player. The only suggested replacement credits the room. An old positional caller raises `ArgumentError` |
+| Locate the reader → compare a delegate with an interface | The round gains no new public method. The proposed interface would let the board count all six cards in a deck as votes |
+| Bypass one forwarding call with `inline-call` | A downstream override doubles the score. Only preview loses the multiplier, even though the wrapper and RBS stay intact |
 | Label one Data constructor call | The round and score stay in the right fields. A positional constructor call still produces the same vote |
 | Extract → use the helper | Both callers sort and deduplicate. A read that would raise during voting stays behind the guard |
 | Move constant → delete class → make the predicate a class method | Round 2 still allows another vote. Rounds 3 and 4 still settle |
@@ -168,6 +170,17 @@ result with an assumption about `rooms#reveal`. The ordinary rename plan succeed
 string unchanged. A probe that starts with the URL caught both a missing and a private action in
 separate trials. In Rails, use an actual request to cover route recognition and dispatch.
 
-The keyword example deliberately tests two different boundaries. If `Room#record` is public, the second edit
-belongs in the reviewed patch even though tydy reports `checked`. These exercises use plain Ruby.
+In the [keyword exercise](../plugins/reshape/skills/tydy/references/keyword.md), we tried the only
+`fits` candidate in a separate copy. Steep accepted it. The probe caught a vote credited to West
+instead of Aki. If `Room#record` is public, the signature change also needs review.
+
+The [cards exercise](../plugins/reshape/skills/tydy/references/cards.md) checks the suggested
+interface in a second copy. Steep stops rejecting the deck. The call on line 15 moves from a
+reference to a blocker in `refs 'Round#cards'`. Keep the original sites when reviewing a wider
+contract so you can follow each one across the change.
+
+The [wrapper exercise](../plugins/reshape/skills/tydy/references/inline-call.md) runs a subclass
+in a separate Ruby process, as a downstream client would. After a `checked` write, the ordinary
+board still passes. The client's preview drops from 20 to 10 while its report stays at 20.
+These exercises use plain Ruby.
 Rails callbacks, external clients and database concurrency need project-specific checks.

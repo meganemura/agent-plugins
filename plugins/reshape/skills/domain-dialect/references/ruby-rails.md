@@ -221,6 +221,11 @@ caller's guard. If the rule has a fixed limit, [move the literal](../../tydy/ref
 check how the destination loads. If two state machines happen to share the same symbols,
 [separate their types](../../tydy/references/cases.md) before changing either one.
 
+When two objects answer the same question, check what the answers mean. A deck and a round
+both have cards, but only one holds votes. [Compare the two proposed contracts](../../tydy/references/cards.md).
+Before skipping a forwarding method, [test an override](../../tydy/references/inline-call.md)
+through the caller that would bypass it.
+
 When a clearer name affects a symbol proc, [expose the receiver](../../tydy/references/rename.md).
 If a route calls an action by name, [keep the action and extract the decision](../../tydy/references/routes.md).
 Exercise the URL with a request test so the router and public visibility are part of the check.

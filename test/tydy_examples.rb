@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 # Run with a bundle that contains tydy and Steep. Only the scratch projects receive writes.
+require "fileutils"
 require "json"
 require "open3"
 require "shellwords"
@@ -21,6 +22,29 @@ def snapshot
   Dir["{lib,sig}/**/*"].select { |path| File.file?(path) }.sort.to_h { |path| [path, File.binread(path)] }
 end
 
+# Check the proposed contract on a second copy. The main exercise keeps the concrete type.
+def check_wider_contract(candidate)
+  Dir.mktmpdir("reshape-interface") do |dir|
+    FileUtils.cp_r(%w[Steepfile lib sig], dir)
+    Dir.chdir(dir) do
+      File.write("lib/client.rb", "Board.new.votes(Deck.new)\n")
+      check = %w[bundle exec steep check -j1]
+      before = run(*check, expected: 1)
+      raise before unless before.include?("Ruby::ArgumentTypeMismatch")
+
+      path = "sig/game.rbs"
+      signature = File.read(path).sub("(Round round) -> Integer", candidate.fetch("signature"))
+      File.write(path, "#{signature}\n#{candidate.fetch('interface')}\n")
+      run(*check)
+      out = run("bundle", "exec", "tydy", "refs", "Round#cards", "--checker", "steep", expected: 1)
+      rows = out.lines.map { |line| JSON.parse(line) }
+      blockers = rows.filter_map { |row| row["blocker"] }
+      raise out unless rows.last.dig("result", "complete") == false &&
+                       blockers.any? { |b| b["line"] == 15 && b["reason"].include?("_WithCards#cards") }
+    end
+  end
+end
+
 def exercise_step(command, expected)
   args = Shellwords.split(command)
   raise "unexpected plan #{command}" unless args.take(3) == %w[bundle exec tydy] && !args.include?("--write")
@@ -38,6 +62,20 @@ def exercise_step(command, expected)
     raise rows.inspect unless result["verdict"] == "refused" && reasons.any? { |r| expected.match?(r) }
   when :refs
     raise result.inspect unless result["complete"] && result["references"] == 3
+  when :fits
+    candidates = rows.filter_map { |row| row.dig("candidate", "name") }
+    raise rows.inspect unless result.values_at("method", "keyword", "expected") == %w[::Room#record by ::String]
+    raise rows.inspect unless candidates == ["room_name"]
+  when :delegate
+    calls = rows.filter_map { |row| row["candidate"]&.values_at("from", "to") }
+    raise rows.inspect unless calls == [["round.cards.size", "round.vote_count"]]
+    raise rows.inspect unless result["impact"].include?("respond_to?") && result["ruby"] && result["rbs"]
+  when :interface
+    candidate = rows.filter_map { |row| row["candidate"] }.fetch(0)
+    mapped = rows.filter_map { |row| row["mapping"]&.values_at("line", "from", "to") }
+    raise rows.inspect unless result["verdict"] == "suggested" && candidate.fetch("exact_matches").sort == %w[::Deck ::Round]
+    raise rows.inspect unless mapped == [[15, "::Round#cards", "::_WithCards#cards"]]
+    check_wider_contract(candidate)
   when :route_refs, :route_rename
     # The route must be visible even if the probe itself also triggers a public_send assumption.
     reasons = rows.filter_map { |row| row.dig("assumption", "reason") }
@@ -63,7 +101,7 @@ def exercise_step(command, expected)
     raise "no edits for #{command}" if before == snapshot
     if %w[inline-type extract-type].include?(args[3])
       raise "unexpected Ruby edit" unless before["lib/game.rb"] == File.binread("lib/game.rb")
-    elsif args[3] == "data-keywords"
+    elsif %w[data-keywords inline-call].include?(args[3])
       raise "unexpected RBS edit" unless before["sig/game.rbs"] == File.binread("sig/game.rbs")
     end
   else
@@ -73,9 +111,20 @@ def exercise_step(command, expected)
   puts "ok #{command} (#{expect_refusal ? :refused : expected})"
 end
 
-def exercise(name, expected)
+# The optional third Ruby block models a client outside the checked project.
+def check_client(script, expected)
+  out, err, status = Open3.capture3(RbConfig.ruby, "-r./lib/game", "-", stdin_data: script)
+  if expected == :argument_error
+    raise "expected the old client to break" unless !status.success? && err.include?("ArgumentError")
+  else
+    raise "expected #{expected}, got #{out}#{err}" unless status.success? && out.chomp == expected
+  end
+end
+
+def exercise(name, expected, client: nil)
   md = File.read(File.join(REFERENCES, "#{name}.md"))
-  code, probe = md.scan(/^```ruby\n(.*?)^```/m).flatten
+  code, probe, external = md.scan(/^```ruby\n(.*?)^```/m).flatten
+  raise "unexpected client for #{name}" unless external.nil? == client.nil?
   signature = md.match(/^```rbs\n(.*?)^```/m)[1]
   commands = md.scan(/^```sh\n(.*?)^```/m).flatten.flat_map(&:lines).map(&:strip)
   raise "unexpected steps for #{name}" unless commands.size == expected.size
@@ -90,14 +139,9 @@ def exercise(name, expected)
       File.write("probe.rb", probe)
       run(RbConfig.ruby, "probe.rb")
       run("bundle", "exec", "steep", "check", "-j1")
-      # Only the board contract survives the keyword conversion.
-      client = [RbConfig.ruby, "-r./lib/game", "-e", 'Room.new.record(5, "Aki")']
-      run(*client) if name == "keyword"
+      check_client(external, client.first) if client
       commands.zip(expected).each { |command, outcome| exercise_step(command, outcome) }
-      if name == "keyword"
-        _, error, status = Open3.capture3(*client)
-        raise "expected the old client to break" unless !status.success? && error.include?("ArgumentError")
-      end
+      check_client(external, client.last) if client
       yield File.read("lib/game.rb"), File.read("sig/game.rbs")
       run("bundle", "exec", "steep", "check", "-j1")
     end
@@ -114,8 +158,15 @@ exercise("routes", [:route_refs, /rooms#reveal/, :route_rename, /rooms#reveal/, 
   raise code unless code.include?("def reveal\n    reveal_status\n") && code.include?("private def reveal_status")
   raise signature unless signature.include?("private def reveal_status: () -> Symbol")
 end
-exercise("keyword", ["checked", "checked"]) do |code|
+exercise("keyword", ["checked", "checked", :fits], client: ['["Aki", 5]', :argument_error]) do |code|
   raise code unless code.include?("room.record(score, by: name)")
+end
+exercise("cards", [:refs, :delegate, :interface]) do
+  run(RbConfig.ruby, "-r./lib/game", "-e", "raise unless Board.new.votes(Deck.new) == 6")
+end
+exercise("inline-call", ["checked"], client: ["[20, 20, 20]", "[10, 20, 20]"]) do |code|
+  raise code unless code.include?("def preview(cards)\n    score(cards)")
+  raise code unless code.include?("def report(cards)\n    total(cards)") && code.include?("def total(cards) = score(cards)")
 end
 exercise("data-keywords", ["checked"]) do |code|
   raise code unless code.include?("Vote.new(round: current_round, points: score)")

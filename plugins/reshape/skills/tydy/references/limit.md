@@ -96,3 +96,7 @@ If the class should answer the question, repeat only `static` with `--write`. Ch
 `Round.at_limit?(@number)` in `next_step` and `self.at_limit?` in Ruby and RBS. The probe should
 still pass, but existing callers of the instance method lose it. Review that API change separately
 if they are supported. Any change to the limit itself belongs in a later behavior patch.
+
+If you later want to ask a round about its own limit, check the first argument before considering
+`instance`. Here `Round.at_limit?` takes an integer. The call supplies no round to become the
+receiver. Keep this decision separate from changing the rule.

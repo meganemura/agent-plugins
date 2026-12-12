@@ -1,6 +1,6 @@
 ---
 name: tydy
-description: Plan a Ruby design change across several tydy steps and verify behavior through real callers. Use for refactorings with RBS where ownership, public APIs, guards or effects matter, when investigating a refused or rolled-back sequence, or when preparing a shape-first split.
+description: Plan a Ruby design change across several tydy steps and verify behavior through real callers. Use to review a typed suggestion against a domain rule, check changes to public APIs or dispatch, investigate a refused or rolled-back sequence, or prepare a shape-first split.
 ---
 
 # Refactor Ruby with tydy
@@ -25,7 +25,8 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
    is unavailable, use that README and the CLI directly. If the CLI or required checker is missing,
    explain what is missing and give the proposed steps without claiming verification.
 4. Use the project's checker consistently. Some operations run Steep directly even when scarp is on
-   PATH. Verify the requirements for the chosen operation before planning it.
+   PATH. Verify the requirements for the chosen operation before planning it. Use live Steep for
+   those operations. Reuse a calls snapshot only for supported queries or plans on an unchanged tree.
 
 Treat examples from the guide as references. Start with a read-only query or plan in the project,
 even when an example shows a write. Keep review and commit decisions with the user and project.
@@ -38,11 +39,13 @@ supported operation from the loaded guide and apply the same checks below.
 | Starting point | Next move | Check before going further |
 | --- | --- | --- |
 | A guard digs into another object's data | [Extract the question, move it, inline the local](references/move.md) | The moved query reads only the target’s facts. Guard order stays the same |
+| A call chain hides a domain question | [Compare a delegate with an interface](references/cards.md) | Who gains a public method? Which other objects would the caller accept? |
 | Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
+| One caller can skip a public wrapper | [Try `inline-call` with an external subclass](references/inline-call.md) | Compare the selected caller and a caller that still goes through the override |
 | A rename stops at `map(&:done?)` | [Expose the call with block, then retry the rename](references/rename.md) | The iterator yields exactly one value. Callers outside the typed code have been considered |
 | A public action has no direct callers | [Keep the routed name and extract the decision](references/routes.md) | Dispatch from the route and check visibility, guard order and the response |
 | A Data constructor takes easily confused arguments | [Label one call with `data-keywords`](references/data-keywords.md) | Check `Data.define`, the RBS `.members` tuple and both `.new` overloads. Other callers keep both forms |
-| The last positional argument needs a name | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
+| Two arguments of the same type have different roles | [Name the keyword and check a suggestion from `fits`](references/keyword.md) | Give the values distinct identities. Test wrappers, overrides and old positional callers |
 | Two concepts share an RBS union | [Expand the alias with `inline-type`, then name one use with `extract-type`](references/cases.md) | Consumers can lose the old alias. Review each `candidate` separately |
 | A fallback handles several states | [Inspect `fill-case` and test the guard and fallback](references/cases.md) | Compare the listed symbols with the paths that reach `else` |
 | A class name changes | Plan `class`, inspect autoload paths and nested constants, consider `--move-file` | Check strings in jobs, serialized class names, STI values and old consumers |
@@ -50,9 +53,9 @@ supported operation from the loaded guide and apply the same checks below.
 | A public predicate needs no instance state | [Consider `static` for a class-level question](references/limit.md) | Check overrides, receiver evaluation and external callers of the instance method |
 | A new limit arrives with a cleanup | Extract the check at the **old** limit. Change the number in the behavior patch | Test below, at and above both limits. A new public constant changes the API |
 
-For example, if a keyword already exists and callers may omit it, look up the operation for making
-it required. Check a caller that omits it, one that supplies it and an external caller outside the
-checker. A required keyword can still accept `nil`. Stop when the next step would only add churn.
+If a caller repeats a keyword's default, check whether the caller should follow future changes to
+that default. Keep a deliberate value explicit. Before making a keyword required, test a caller
+that omits it and one that passes `nil`. A required keyword can still accept `nil`.
 
 ### Try an exercise
 
@@ -75,15 +78,21 @@ end
    as a callback, a queued job or a write if the code can cause them.
 2. For a method, start with `bundle exec tydy refs 'Owner#method'` or `'Owner.method'` for a class method.
    Inspect the family, references, blockers and assumptions. `elsewhere` can contain unrelated methods
-   sharing a spelling. Do not rename them globally. For an extraction, find the current statement lines
-   with `nl -ba` and identify the inputs and the value the caller still needs.
+   sharing a spelling. Do not rename them globally. If no references appear, check the owner and
+   inherited definitions before planning a rename. For an extraction, find the current statement
+   lines with `nl -ba` and identify the inputs and the value the caller still needs.
 
 ## Run one step at a time
 
-Start **without** `--write`. Read every JSON line and the exit status. Treat `refs` and `fill-case`
-as read-only queries. For `fill-case FILE:LINE`, select the `case` line. Exit 0 can include `complete: false`.
-`missing` lists symbols in the subject type with no explicit `when`. Check earlier guards and the
-fallback before proposing any behavior change.
+Start **without** `--write`. Read every JSON line and the exit status. For a read-only query,
+stop after reviewing the evidence, even when the result includes proposed Ruby and RBS.
+
+- Use `refs` to locate callers. For `fill-case`, compare `missing` with earlier guards and the
+  fallback even on exit 0. A symbol without a literal `when` may already have returned.
+- With `fits`, trace the candidate to its assignment on the path that reaches this call. A rescue
+  handler can run before that assignment. Test the role of the value even if only one candidate fits.
+- With `delegate`, check the effect on public dispatch. With `extract-interface`, try an unintended
+  input and save each `mapping`. A wider signature can turn a concrete reference into a blocker.
 
 For a change, check the affected files, signature, expected call count and final `result`.
 An edit in a refused plan is only a proposal.
@@ -113,8 +122,9 @@ deletion while an ordinary rename leaves the string unchanged. Try `--strict` to
 If the caller still needs the name, preserve the entry point and plan a smaller change behind it.
 Keep steps with unresolved assumptions out of the mechanically checked patch.
 
-When the task calls for edits and the plan is sound, rerun the same operation with `--write` and a live checker. Use fresh line numbers
-and owners for the next step. A successful write may still break runtime behavior. On failure, isolate
+When the task calls for edits, confirm the operation supports writes and review the plan. Rerun the
+accepted operation with `--write` and a live checker. Use fresh line numbers and owners for the
+next step. A successful write may still break runtime behavior. On failure, isolate
 the smallest reproducer and preserve unrelated changes. Never replay all writes as an unattended batch.
 
 ## Hand off to shape-first
