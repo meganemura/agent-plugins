@@ -36,7 +36,7 @@ Keep the team's words, including distinctions a person cares about, in ordinary 
 4. **Read the command top to bottom.** Keep guards, their reasons and the change together. Extract a question
    when it hides a real decision or a detail likely to change. Keep a forwarding boundary if it translates,
    authorizes, isolates storage or protects a public contract. Remove hops that only repeat the caller.
-5. **Check the move.** For Ruby with RBS, use [tydy](../tydy/SKILL.md) to plan one step at a time.
+5. **Check the move.** For Ruby with RBS, use [`/reshape:tydy`](../tydy/SKILL.md) to plan one step at a time.
    In other languages, prefer the project’s own typed refactoring tools. Inspect assumptions and
    compare results, messages, writes and dispatch. Changing the refusal, timing of a query or the public
    spelling of a word can change behavior. Put such changes in the reviewed part of **shape-first**.

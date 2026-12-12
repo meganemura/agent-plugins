@@ -6,12 +6,29 @@ changed? The three skills share examples so that the second question can be aske
 - [domain-dialect](../plugins/reshape/skills/domain-dialect/SKILL.md) starts with ownership, then names,
   then observable answers. Its [check guide](../plugins/reshape/skills/domain-dialect/references/check.md)
   is for projects that need a repeatable comparison.
-- [tydy](../plugins/reshape/skills/tydy/SKILL.md) turns a proposed design into small Ruby edits. The
-  [upstream skill](https://github.com/meganemura/tydy/blob/main/skills/tydy/SKILL.md) maintains the
-  operation catalog. Here we teach how to compose operations and check the caller’s contract.
+- [`/reshape:tydy`](../plugins/reshape/skills/tydy/SKILL.md) turns a proposed design into small Ruby
+  edits. It consults `/tydy:tydy` for individual operations and checks the caller’s contract after each one.
 - [shape-first](../plugins/reshape/skills/shape-first/SKILL.md) works back from a finished change.
   The first patch must preserve observed behavior, the second must explain each change and the pair must
   reproduce the original work. The project decides what requires review.
+
+## How does a new tydy operation reach reshape?
+
+The [marketplace](../.claude-plugin/marketplace.json) takes the `skills` directory from
+`meganemura/tydy` on `main` and exposes only [`./tydy`](https://github.com/meganemura/tydy/tree/main/skills/tydy).
+The [reshape manifest](../plugins/reshape/.claude-plugin/plugin.json) depends on that entry. Claude Code
+can update the guide independently using its Git revision. An installed guide is a snapshot. The
+project's locked gem can be older or newer, so check its CLI before using a command.
+
+Maintain command syntax, constraints and example output alongside the CLI in tydy. Change reshape when
+the integration, a design decision or a caller check changes. For example, making a keyword mandatory
+can preserve every call inside the checked project while breaking a client that omitted the argument.
+That client belongs in the review even if the tool reports `checked`.
+
+We tested a fresh install and an upgrade from reshape 0.4.0 with Claude Code 2.1.346. Updating
+`tydy@meganemura` alone from `84ba3bd` to `490bb2f` brought in the new module extraction guide.
+The installed skill matched the upstream file byte for byte. The [installation test](../test/tydy_plugin.test.mjs)
+checks the dependency and the skill Claude Code actually loads.
 
 ## Why distinguish replay, comparison and proof?
 
@@ -130,8 +147,9 @@ as expected during development.
 ### Check a Ruby refactoring through the caller
 
 The [tydy integration test](../test/tydy_examples.rb) exercises seven small projects extracted from
-Markdown. We used Ruby 3.3.6, [tydy revision `6190c3d`](https://github.com/meganemura/tydy/commit/6190c3d1ce94a4db9a18860f9cc8dd142e4f430f), Steep 2.1.0 and RBS 4.3.0. Each scenario starts
-from a fresh directory. Run the probe before the first operation and after every step, including refusal.
+Markdown. We used Ruby 3.3.6, [tydy revision `76f1bf3`](https://github.com/meganemura/tydy/commit/76f1bf3858ffb3b8f47075ead5ff5afa919a3829),
+Steep 2.1.0 and RBS 4.3.0. Each scenario starts from a fresh directory. Run the probe before the
+first operation and after every step, including refusal.
 
 | Sequence | Observation outside the type checker |
 | --- | --- |

@@ -50,7 +50,7 @@ An empty, flaky, failed or truncated comparison gives no verdict.
    locations**. Move new public names, routes and behavior tests back to the feature patch. Check load-time
    effects even for code with no apparent callers. Keep characterization tests that pass on both sides.
 2. Prefer a small sequence of repeatable edits. Record each command, version, assumptions and output digest.
-   Use a language-aware rename or move when available. For Ruby with RBS, use [tydy](../tydy/SKILL.md)
+   Use a language-aware rename or move when available. For Ruby with RBS, use [`/reshape:tydy`](../tydy/SKILL.md)
    to plan and check each operation. Keep its proof label separate from the verdict below.
    Inspect unresolved calls, generated code, strings and external consumers. A byte-identical replay shows
    which edits ran. A type check covers the typed uses. Neither answers what an observer experienced.

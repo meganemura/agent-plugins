@@ -37,6 +37,21 @@
       "source": "./plugins/reshape",
       "description": "Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first.",
       "category": "development"
+    },
+    {
+      "name": "tydy",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/meganemura/tydy.git",
+        "ref": "main",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": ["./tydy"],
+      "description": "The tydy project's guide to Ruby refactoring commands, RBS constraints, blockers and checker output.",
+      "category": "development",
+      "license": "MIT",
+      "homepage": "https://github.com/meganemura/tydy"
     }
   ]
 }

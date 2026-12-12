@@ -11,6 +11,9 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 /plugin install reshape@meganemura
 ```
 
+`reshape` を入れると `tydy` も一緒に入ります。
+tydy 本家の操作ガイドだけを使う場合は `/plugin install tydy@meganemura` で入れられます。
+
 ## プラグイン
 
 | プラグイン | できること |
@@ -19,6 +22,24 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 | [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページの変更を監視し、人が変えた本文と、人が付けたページコメントを知らせます。 |
 | [reshape](plugins/reshape) | `domain-dialect` でルールの置き場所を決め、Ruby では `tydy` でリファクタリングします。`shape-first` で構造の変更と振る舞いの変更を分けます。 |
+| [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | tydy 本家のスキルです。Ruby のリファクタリングに使うコマンド、RBS の制約、型検査の結果の読み方を案内します。 |
+
+### tydy
+
+個別の操作を調べるときは `/tydy:tydy`、複数の操作を組み合わせて呼び出し元から振る舞いを確かめるときは `/reshape:tydy` を使います。
+どちらもスキル名が `tydy` なので、プラグイン名を含めて呼び分けます。
+
+操作ガイドはインストール時と更新時に `meganemura/tydy` の `main` から取得します。
+すでに reshape を使っている場合は、ターミナルで次のコマンドを実行し、Claude Code を再起動します。
+
+```sh
+claude plugin marketplace update meganemura
+claude plugin update reshape@meganemura
+```
+
+更新時に依存先が見つからないと表示されたら、`claude plugin install tydy@meganemura` を実行してください。
+以降、操作ガイドだけを更新するには `claude plugin update tydy@meganemura` を実行し、Claude Code を再起動します。
+実際に使える操作はプロジェクトの Gemfile とロックファイルで決まります。
 
 ### drawio
 
@@ -69,7 +90,7 @@ draw.io のようなファイルのマージはありません。
 ### reshape
 
 ルールをどこに置くか、どう変えるかを考えるときは [domain-dialect](plugins/reshape/skills/domain-dialect/SKILL.md) を使います。
-Ruby と RBS を使うプロジェクトでリファクタリングを進めるときは [tydy](plugins/reshape/skills/tydy/SKILL.md) を使います。
+Ruby と RBS を使うプロジェクトでリファクタリングを進めるときは [`/reshape:tydy`](plugins/reshape/skills/tydy/SKILL.md) を使います。
 変更が動くようになり、レビュー向けに差分を分けたいときは [shape-first](plugins/reshape/skills/shape-first/SKILL.md) を使います。
 3 つとも対象プロジェクトのツールを使い、プラグイン自体に実行スクリプトはありません。
 
@@ -92,21 +113,22 @@ Ruby と RBS を使うプロジェクトでリファクタリングを進める�
 変更前後で判定、拒否理由、副作用、表示文を比べ、確認できた範囲を記録し、わざと入れた誤りを検査が見つけられるか試します。
 判断の根拠、限界、過去の Rails での試行は[設計記録](docs/reshape.md)にまとめています。
 
-#### tydy
+#### reshape で tydy を使う
 
-`/reshape:tydy` は、Ruby の設計変更を小さな操作に分け、ツールが操作を拒否した理由を読み解き、実際の呼び出し元から結果を確かめるスキルです。
+`/reshape:tydy` は `/tydy:tydy` を参照し、プロジェクトで使える操作を確認して、実際の呼び出し元から結果を確かめます。
 3つの判断を実例で扱います。
 
 - ルールをどこに置くか。[判定を移す](plugins/reshape/skills/tydy/references/move.md)、[重複する計算をまとめる](plugins/reshape/skills/tydy/references/reuse.md)、[上限を移して元のクラスを削除する](plugins/reshape/skills/tydy/references/limit.md)。
-- 呼び出し側でどう表現するか。[改名を妨げる記法を解消する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[キーワード引数を必須にする](plugins/reshape/skills/tydy/references/keyword.md)。
+- 呼び出し側でどう表現するか。[改名を妨げる記法を解消する](plugins/reshape/skills/tydy/references/rename.md)、[Data の生成時に1か所だけ引数に名前を付ける](plugins/reshape/skills/tydy/references/data-keywords.md)、[位置引数をキーワード引数に変える](plugins/reshape/skills/tydy/references/keyword.md)。
 - どの状態が `else` に到達するか。[RBS の型を分けて分岐を調べる](plugins/reshape/skills/tydy/references/cases.md)。
 
 型検査が通っても古い呼び出し方が使えなくなることがあります。
 それぞれの例で、どの呼び出し元の振る舞いを維持するかを明示しています。
 
 操作を実行するには、対象プロジェクトで [tydy](https://github.com/meganemura/tydy) と RBS、Steep または scarp が必要です。
-メソッドの抽出、戻り値の型推論、型エイリアスの編集、`fill-case` には Steep が必要です。実例の検証にもすべて Steep を使います。
-reshape のインストール時にプロジェクトの gem は変更されません。
+一部の操作には Steep が必要です。
+実例の検証にはすべて Steep を使います。
+どちらのプラグインを入れてもプロジェクトの gem は変更されません。
 
 ## 置き場所
 
@@ -124,6 +146,9 @@ node --test
 ```
 
 `notion-watch` のテストは、偽物の `ntn` に対して見張り役を動かします。Notion には接続しません。
+
+[プラグインのテスト](test/tydy_plugin.test.mjs)は依存関係をオフラインで確認します。
+Claude Code が使えて GitHub に接続できる環境では、`TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` で一時的なホームディレクトリに reshape を入れ、tydy 本家のスキルが読み込まれることも確認できます。
 
 [reshape のテスト](test/reshape.test.mjs)は、両言語のリファレンスに掲載したコードを直接実行します。
 すべての検査には Ruby 3.3、Active Record 8、sqlite3、TypeScript 5.9（`tsc`）を使います。

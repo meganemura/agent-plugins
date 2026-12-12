@@ -1,6 +1,6 @@
 ---
 name: tydy
-description: Turn a Ruby design change into small, checked tydy operations in an RBS project using Steep or scarp. Use when moving a rule or constant, reusing a helper, changing names or signatures, managing RBS aliases, checking symbol cases, investigating a refused or rolled-back plan, or preparing a shape-first split.
+description: Plan a Ruby design change across several tydy steps and verify behavior through real callers. Use for refactorings with RBS where ownership, public APIs, guards or effects matter, when investigating a refused or rolled-back sequence, or when preparing a shape-first split.
 ---
 
 # Refactor Ruby with tydy
@@ -10,7 +10,28 @@ revealing cards. Preserve the order of the guards, the refusal a player sees and
 Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
 [shape-first](../shape-first/SKILL.md) to separate any change in behavior.
 
+## Choose the operation with the project’s CLI
+
+1. Find the project's Ruby version, Gemfile, lockfile, checker, signature sources and test commands.
+   Check `bundle info tydy` and run `bundle exec tydy` without arguments to see the available commands
+   (usage exits 2 on the tested version). Keep the project's bundle unchanged.
+2. Load the installed **`tydy:tydy`** skill with the Skill tool for command selection, constraints and
+   output. Pass the desired change and ask for a plan only, with no writes or commits. Use the full name
+   because both plugins provide a skill called `tydy`. Reuse the guide if already loaded.
+3. Match the proposed operation to the installed CLI. The guide and the project's gem update independently.
+   If they disagree, check the README under `bundle info tydy --path` and the local plan. If the skill
+   is unavailable, use that README and the CLI directly. If the CLI or required checker is missing,
+   explain what is missing and give the proposed steps without claiming verification.
+4. Use the project's checker consistently. Some operations run Steep directly even when scarp is on
+   PATH. Verify the requirements for the chosen operation before planning it.
+
+Treat examples from the guide as references. Start with a read-only query or plan in the project,
+even when an example shows a write. Keep review and commit decisions with the user and project.
+
 ## Choose a short sequence
+
+Use these exercises to decide what to verify. For a task outside this list, choose the smallest
+supported operation from the loaded guide and apply the same checks below.
 
 | Starting point | Next move | Check before going further |
 | --- | --- | --- |
@@ -18,7 +39,7 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
 | Two methods repeat a calculation | [Extract once, then call the helper with `use-method`](references/reuse.md) | The same calls on one local reach the same declarations. Each caller keeps its own guards |
 | A rename stops at `map(&:done?)` | [Expose the call with block, then retry the rename](references/rename.md) | The iterator yields exactly one value. Callers outside the typed code have been considered |
 | A Data constructor takes easily confused arguments | [Label one call with `data-keywords`](references/data-keywords.md) | Check `Data.define`, the RBS `.members` tuple and both `.new` overloads. Other callers keep both forms |
-| A method should require a named argument | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
+| The last positional argument needs a name | [Rename the parameter, then make it a keyword](references/keyword.md) | Inspect callers passing a final hash, wrappers and overrides. An external signature change needs review |
 | Two concepts share an RBS union | [Expand the alias with `inline-type`, then name one use with `extract-type`](references/cases.md) | Consumers can lose the old alias. Review each `candidate` separately |
 | A fallback handles several states | [Inspect `fill-case` and test the guard and fallback](references/cases.md) | Compare the listed symbols with the paths that reach `else` |
 | A class name changes | Plan `class`, inspect autoload paths and nested constants, consider `--move-file` | Check strings in jobs, serialized class names, STI values and old consumers |
@@ -26,8 +47,9 @@ Use [domain-dialect](../domain-dialect/SKILL.md) to decide who owns the rule and
 | A public predicate needs no instance state | [Consider `static` for a class-level question](references/limit.md) | Check overrides, receiver evaluation and external callers of the instance method |
 | A new limit arrives with a cleanup | Extract the check at the **old** limit. Change the number in the behavior patch | Test below, at and above both limits. A new public constant changes the API |
 
-Stop when the next operation would only add churn. If the desired verb is already clear, use it at
-extraction time. A move can also take `--as NAME` when the destination needs a different name.
+For example, if a keyword already exists and callers may omit it, look up the operation for making
+it required. Check a caller that omits it, one that supplies it and an external caller outside the
+checker. A required keyword can still accept `nil`. Stop when the next step would only add churn.
 
 ### Try an exercise
 
@@ -45,18 +67,10 @@ end
 
 ## Establish the boundary
 
-1. Find the project's Ruby version (tydy requires Ruby 3.3+), Gemfile, lockfile, Steepfile, signature sources and test commands.
-   Check `bundle info tydy` and the installed CLI's usage. Running `bundle exec tydy` without arguments prints
-   usage and exits 2 on the tested version. If unavailable, say which tool is missing and give the proposed
-   sequence. Keep dependency changes separate.
-2. Use the project's checker consistently. `tydy` prefers scarp on PATH and otherwise uses Steep.
-   `extract`, `annotate`, `fill-case`, `inline-type` and `extract-type` run Steep directly even in a
-   scarp project. Include Steep in the bundle. The last three reject `--calls`. Check the CLI against the
-   [upstream guide](https://github.com/meganemura/tydy#commands) for operation-specific constraints.
-3. Capture the starting diff and work in isolation when other edits overlap. Identify the public boundary,
+1. Capture the starting diff and work in isolation when other edits overlap. Identify the public boundary,
    run the existing checks and record a positive case, a refusal and a boundary case. Include effects such
    as a callback, a queued job or a write if the code can cause them.
-4. For a method, start with `bundle exec tydy refs 'Owner#method'` or `'Owner.method'` for a class method.
+2. For a method, start with `bundle exec tydy refs 'Owner#method'` or `'Owner.method'` for a class method.
    Inspect the family, references, blockers and assumptions. `elsewhere` can contain unrelated methods
    sharing a spelling. Do not rename them globally. For an extraction, find the current statement lines
    with `nl -ba` and identify the inputs and the value the caller still needs.
@@ -75,7 +89,7 @@ An edit in a refused plan is only a proposal.
 | --- | --- |
 | Exit 0 on a plan | Inspect every `assumption`. A successful plan can still miss dynamic dispatch. Recheck the plan if the tree has changed |
 | `candidate` on `extract-type` | The tool names one selected type. Other matches in the same class or module are suggestions. Recheck positions after the write |
-| `remove` on `delete-class` | Inspect whole-file deletions as well as the `edit` lines for declarations and requires. Include those files in the snapshot |
+| `create`, `move` or `remove` | Check new, moved and deleted files alongside the `edit` lines. Include untracked files in the comparison and test load order |
 | Exit 1, `blocker` | Read its location, reason and suggested fix. Resolve the cause or keep this part for review |
 | Exit 2 | Check usage, available operations, checker setup and signature loading. Inspect stderr |
 | Exit 3 after a write | Read `difference` lines or the result's `reason`. Verify that the affected files match the pre-step snapshot. Stop this sequence |
@@ -95,7 +109,7 @@ Inspect Rails callbacks, symbol arguments, dynamic sends, templates, scripts and
 keep that step out of the mechanically checked patch. A refused operation may suggest a smaller safe step.
 Plan that step on its own and restart the original plan afterwards.
 
-When the plan is sound, rerun the same operation with `--write` and a live checker. Use fresh line numbers
+When the task calls for edits and the plan is sound, rerun the same operation with `--write` and a live checker. Use fresh line numbers
 and owners for the next step. A successful write may still break runtime behavior. On failure, isolate
 the smallest reproducer and preserve unrelated changes. Never replay all writes as an unattended batch.
 

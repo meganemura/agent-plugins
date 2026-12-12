@@ -11,6 +11,8 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 /plugin install reshape@meganemura
 ```
 
+Installing `reshape` also installs `tydy`. To get just the upstream guide, use `/plugin install tydy@meganemura`.
+
 ## Plugins
 
 | Plugin | What it does |
@@ -19,6 +21,24 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
 | [reshape](plugins/reshape) | Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first. |
+| [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | The tydy project's own guide to Ruby refactoring commands, RBS constraints and checker output. |
+
+### tydy
+
+Use `/tydy:tydy` for an individual operation. Use `/reshape:tydy` to plan a sequence and check what callers observe.
+Use the full names because both skills have the short name `tydy`.
+
+The marketplace reads the skill from `meganemura/tydy` on `main` at install or update time.
+For an existing reshape installation, run these commands in a terminal and restart Claude Code.
+
+```sh
+claude plugin marketplace update meganemura
+claude plugin update reshape@meganemura
+```
+
+If the update reports an unresolved dependency, run `claude plugin install tydy@meganemura`.
+For later changes to the guide alone, run `claude plugin update tydy@meganemura` and restart Claude Code.
+The project's Gemfile and lockfile still determine which operations you can run.
 
 ### drawio
 
@@ -47,7 +67,7 @@ The watcher needs Node.js and `ntn`, with a token in `NOTION_API_TOKEN` or from 
 ### reshape
 
 Use [domain-dialect](plugins/reshape/skills/domain-dialect/SKILL.md) while placing or changing a rule.
-Use [tydy](plugins/reshape/skills/tydy/SKILL.md) to carry out the refactoring in a typed Ruby project.
+Use [`/reshape:tydy`](plugins/reshape/skills/tydy/SKILL.md) to carry out the refactoring in a typed Ruby project.
 Use [shape-first](plugins/reshape/skills/shape-first/SKILL.md) when the change works and you want to split it for review.
 All three use the project's own tools. The plugin ships no runtime.
 
@@ -68,20 +88,19 @@ Start with a rule and a counterexample. When history matters, [build a stateful 
 Compare decisions, refusal reasons, effects and rendered sentences on both versions. Report the limits of the comparison and test it with deliberate mistakes.
 The [design record](docs/reshape.md) explains the evidence, trade-offs and earlier Rails trials.
 
-#### tydy
+#### Using tydy with reshape
 
-The `/reshape:tydy` skill turns a Ruby design change into small operations, reads refusals and checks the result through real callers.
+The `/reshape:tydy` skill consults `/tydy:tydy`, checks the commands available in the project and tests the result through real callers.
 The examples cover three decisions.
 
 - Where does the rule belong? [Move a predicate](plugins/reshape/skills/tydy/references/move.md), [reuse a calculation](plugins/reshape/skills/tydy/references/reuse.md) or [move a limit and retire its old owner](plugins/reshape/skills/tydy/references/limit.md).
-- How should callers express it? [Unblock a rename](plugins/reshape/skills/tydy/references/rename.md), [label one Data constructor call](plugins/reshape/skills/tydy/references/data-keywords.md) or [require a keyword](plugins/reshape/skills/tydy/references/keyword.md).
+- How should callers express it? [Unblock a rename](plugins/reshape/skills/tydy/references/rename.md), [label one Data constructor call](plugins/reshape/skills/tydy/references/data-keywords.md) or [turn a positional argument into a keyword](plugins/reshape/skills/tydy/references/keyword.md).
 - Which states reach the fallback? [Separate two RBS types and inspect a case](plugins/reshape/skills/tydy/references/cases.md).
 
 A successful type check can still leave an old caller broken. Each example names the contract it checks.
 
 To run the operations, the project needs [tydy](https://github.com/meganemura/tydy), RBS and Steep or scarp.
-Method extraction, return type inference, alias edits and `fill-case` require Steep. All examples use Steep.
-Installing reshape leaves the project's gems alone.
+Some operations require Steep. All examples use Steep. Installing either plugin leaves the project's gems alone.
 
 ## Layout
 
@@ -99,6 +118,9 @@ node --test
 ```
 
 The tests of `notion-watch` run the watcher against a fake `ntn`. They never reach Notion.
+
+The [plugin test](test/tydy_plugin.test.mjs) checks the dependency offline.
+With Claude Code and GitHub access, `TEST_TYDY_INSTALL=1 node --test test/tydy_plugin.test.mjs` also installs reshape in a temporary home and checks that it loads the upstream skill.
 
 The [reshape tests](test/reshape.test.mjs) execute the examples in the two language references.
 For the full run put Ruby 3.3 with Active Record 8 and sqlite3, and TypeScript 5.9 (`tsc`), on PATH.

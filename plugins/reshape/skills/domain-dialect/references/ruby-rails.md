@@ -211,7 +211,7 @@ end
 
 ## Move the rule without changing it
 
-For a project using RBS and Steep or scarp, use the [tydy skill](../../tydy/SKILL.md).
+For a project using RBS and Steep or scarp, use [`/reshape:tydy`](../../tydy/SKILL.md).
 The [story exercise](../../tydy/references/move.md) shows how to extract a query, move it to its owner
 and remove the temporary variable. Check which guard runs first and whether the move exposes a new
 public method. Keep the lock in the room. Fetching estimates before acquiring it can change the decision.
