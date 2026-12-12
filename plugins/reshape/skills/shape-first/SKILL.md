@@ -20,6 +20,8 @@ Names: `before` is the code before the change. `finished` is the finished change
    only what that place reaches.
    Make `reshaped` from replayable steps where you can (a rename command, a rewrite rule, a safe autocorrect),
    one step per commit, with the command in the commit message. A part the agent edits by hand is the weakest part.
+   Prefer a tool that reads the types: a TypeScript language service, or tydy for Ruby with RBS. It refuses
+   while a call it cannot settle might reach the method, so its step does not need the trust a text rewrite does.
 3. **New code that nothing calls may stay in `reshaped`**, when the project can show that nothing calls it and no public
    shape changes. A new constant, sentence key, route, or public method is a public shape: it goes with `finished`. Then the
    behavior change is the few lines that connect it.
@@ -67,7 +69,7 @@ Mark each commit of `reshaped` with how strongly it is shown the same, in its me
 | Mark | Means | Lands |
 | --- | --- | --- |
 | proven | A replayable step gives it byte for byte, or the new code is called by nothing | Without review |
-| checked | A hand edit, and the proven check (below) says the same | Without review |
+| checked | A hand edit, and the proven check (below) says the same; or a typed tool's step that it checked again after the write (tydy's `checked`) | Without review |
 | risky | Anything else | Goes to a person, as part of the behavior change |
 
 Name the operations in the message too (rename X to Y, extract Z): a person who looks at `reshaped` reads that list,

@@ -90,6 +90,21 @@ Check the placing before you choose the words:
 - **One command reads in one place.** Guards, then the change, top to bottom. Each thing it asks is one
   question. A rule spread over five small objects is not five times clearer.
 
+Make each placing with a step a tool replays, not by hand, so it lands as a refactoring that nobody reads
+(see the shape-first skill). In a project that Steep or scarp checks, tydy does these and refuses while the
+types leave a call unsettled:
+
+| The placing | The step |
+| --- | --- |
+| A method reads only the facts of one argument | `tydy move 'Room#unplayed?' story`: the argument becomes `self`, and `unplayed?(story)` becomes `story.unplayed?` |
+| A line reads another object's facts inside a longer method | `tydy extract app/models/room.rb:41-41 unplayed?`, then the move |
+| A hop with nothing behind it | `tydy inline METHOD` |
+| A name that says how, or hides `Kernel#open` | `tydy rename METHOD NEW` |
+
+A step the tool refuses names the untyped value in the way. Give it a type and run the step again; do not
+make the move by hand. Changing positional arguments to keywords (`record!(score, by: person)`) has no such
+step: it is a hand edit, and a person reads it with the behavior change.
+
 ## Where a domain word goes
 
 | You want to say | Ruby and Rails already have | Reads as |
