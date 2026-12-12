@@ -10,7 +10,7 @@ this skill was developed on. The last three come from typed Ruby work and were n
 | --- | --- | --- | --- |
 | A person does something to the thing | A method on the aggregate, named by the domain's verb. It raises when it refuses, so it ends in `!`: `room.reveal!` | `update(phase: "revealed")`, a `RoomPhaseUpdater`, a callback | One line per command and situation: `ok` |
 | "No, because ..." | One error class per aggregate that carries a reason symbol: `raise Refused.new(:voting_closed)` | An error class per reason, `false`, `nil`, a message string | `refuse:voting_closed` |
-| The sentence a person reads | One locale key per reason, the same keys in every locale | A string in the code, a sentence built from parts | One line per reason and locale |
+| The sentence the page shows for a refusal (the error message) | An I18n key in the locale files, named as the reason symbol is: `en.refusals.voting_closed`. Every locale has the same keys | A string in the code, a sentence built from parts | One line per reason and locale: the sentence itself |
 | Where the thing is in its life | One constant table of transitions and one `transition!` that reads it | Writes to the column from many methods | The source rule "only `transition!` writes `phase`" |
 | A yes or no question | A `?` method that returns `true` or `false`: `room.open?` | A `?` method that returns an object or `nil` | A fact that tells situations apart: `open=yes` |
 | A decision with more than two answers | A rule object that takes plain facts and answers in a domain word: `PokerRound#outcome` gives `:agreed` or `:split` | A private method in a controller, a pair of booleans | One line per input: `agreed on 5` |

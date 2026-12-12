@@ -14,7 +14,7 @@ said. `tsc` passes when a command starts to refuse in one more situation. The ch
 | --- | --- | --- | --- |
 | A person does something to the thing | A function named by the domain's verb that returns what happened: `reveal(room)` | `updateRoom(room, { phase })`, a setter | One line per command and situation: `ok` |
 | "No, because ..." | A returned member of a union with a literal reason: `{ ok: false, reason: "voting_closed" }` | `throw new Error("...")`, `null`, `false` | `refuse:voting_closed` |
-| The sentence a person reads | One object per locale, held to the reasons with `satisfies Record<Reason, string>` | A string beside the `return`, a key built with `+` | One line per reason and locale |
+| The sentence the page shows for a refusal (the error message) | One object per locale, keyed by the reason, held to the reasons with `satisfies Record<Reason, string>` | A string beside the `return`, a key built with `+` | One line per reason and locale |
 | Where the thing is in its life | One `as const` table of transitions, the phase type taken from it, and one function that reads it | Assignments to `room.phase` in many functions | The source rule "only `transition` makes a phase" |
 | A decision with more than two answers | A union with a `kind` field, read by a `switch` that ends in `never` | Optional fields, a pair of booleans | One line per input: `agreed on 5` |
 | A fixed set of kinds | `const FACES = [...] as const` and `type Face = (typeof FACES)[number]` | `enum`, a bare `string` | Every member appears as an input |
