@@ -16,6 +16,9 @@ dialect. This check states all of it, by running the app.
 
 ## Speak the host's grammar
 
+- Place before words. Each rule lives with the thing that holds its facts, and a caller asks that thing one
+  question. A domain word on the wrong object reads well and tells the reader nothing: they still open the
+  next file to learn the rule. See "Why placing comes first" below.
 - Put a domain word where the language or the framework already has a slot for it: a method name, a symbol, an
   enum value, a locale key, a table of transitions, a value object. Do not build a mini-language, a
   configuration format, or a layer of metaprogramming to hold it.
@@ -32,6 +35,31 @@ How to write code in the dialect, with the forms each language already has and t
 
 Read the one for the project before you write or review domain code. In another language, make the same
 table first: what you want to say, and the form the language already has for it.
+
+### Why placing comes first
+
+- Data and the behavior that works on it change together, so they sit together (Fowler,
+  [TellDontAsk](https://martinfowler.com/bliki/TellDontAsk.html), who adds that an object that answers a
+  question is fine: the aim is the placing, not a ban on queries). Larman's Information Expert says the same
+  as a rule for assigning a responsibility, and Feature Envy in Fowler's Refactoring is its smell.
+- A name must hide more than it costs to learn. A class or method with little behind its interface is shallow,
+  and a pass-through method is a red flag
+  (Ousterhout, [Modular Design](https://web.stanford.edu/~ouster/cgi-bin/cs190-winter18/lecture.php?topic=modularDesign)).
+- A wrong abstraction costs more than the duplication it removed: it gathers parameters and conditionals
+  until nobody can follow it, and the way out is to inline it back
+  (Metz, [The Wrong Abstraction](https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction)).
+- A name that says something other than what the code does is a known defect of its own kind (Arnaoudova,
+  Di Penta and Antoniol, "Linguistic antipatterns", Empirical Software Engineering 21, 2016).
+- In 395 releases of 30 open source projects, classes with code smells changed and failed more than classes
+  without, and long chains of calls through other objects went with more faults
+  (Palomba et al., [2018](https://link.springer.com/10.1007/s10664-017-9535-z)).
+- More splitting is not more clarity. In an experiment with 99 professional developers, a design that spread
+  control over many small objects took more time and gave more defects on average than one that kept it in
+  one place, and only senior developers gained from it (Arisholm and Sjøberg, IEEE Transactions on Software
+  Engineering, 2004). The other end hurts as well: two Blob or Spaghetti Code classes in one task made 133
+  developers slower and less often right (Politowski et al., [2020](https://arxiv.org/abs/2009.02438)). So a
+  command stays readable in one place, and a new object appears only where the domain has a thing with that
+  name.
 
 Nothing here is copied into a project. You write the project's own check, in the project's language and with its
 own tools (in Rails: plain Ruby run through `bin/rails runner`, no new dependency), small enough to read in one

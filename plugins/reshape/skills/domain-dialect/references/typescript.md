@@ -29,13 +29,61 @@ In the dialect:
 
 ```ts
 function reveal(room: VotingRoom): RevealedRoom | Refusal {
-  if (room.story.cards.length === 0) return refuse("no_cards_yet");
+  if (isUnplayed(room.story)) return refuse("no_cards_yet");
   return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
 }
 ```
 
 The second has no new mechanism. The type of the argument says the room is voting, the return type says what
-can come back, and the three names are the domain's.
+can come back, and the names are the domain's. And the question about the story is asked of the story.
+
+## First, who is asked
+
+Words come second. A domain word in the wrong module is an extra hop for the reader, and nothing more. This
+has domain words everywhere and is harder to read than the handler it replaced:
+
+```ts
+// policies/revealPolicy.ts
+export const isRevealable = (room: any): boolean =>
+  room.phase === "voting" && room.items[room.currentIndex].estimates.some((e: any) => e.round === room.round);
+
+// services/roomRevealer.ts
+export function revealRoom(room: any) {
+  if (!isRevealable(room)) throw new Error("cannot_reveal");
+  return { ...room, phase: "revealed" };
+}
+```
+
+The reader opens three files to learn one rule. `isRevealable` knows the fields of a room, of a story and of
+a card, so a change to any of them breaks it. Two refusals became one. Placed, the module of each type holds
+the questions about that type, and a command asks them:
+
+```ts
+// story.ts
+export const isUnplayed = (story: Story): boolean => story.cards.length === 0;
+
+// room.ts
+export function reveal(room: VotingRoom): RevealedRoom | Refusal {
+  if (isUnplayed(room.story)) return refuse("no_cards_yet");
+  return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
+}
+```
+
+Check the placing before you choose the words:
+
+- **Ask the one that holds the facts.** A function sits in the module of the type whose fields it reads.
+  When it reads another type's fields more than its own, it belongs there.
+- **Ask a neighbour, not a neighbour's parts.** `isUnplayed(room.story)`, not
+  `room.story.cards.filter((c) => c.round === room.story.round).length === 0`. The second line is the
+  story's rule written in the room.
+- **Every name hides something.** If the body is one call with the same arguments, the name is a hop with
+  nothing behind it. Inline it.
+- **A name promises what the body does, and no more.** An `is...` that writes, or a `reveal` that also sends
+  mail, makes every later reader check the body.
+- **A word seen once is not yet a word.** Keep the line where it is until the domain names it or a second
+  place needs it. When an extracted function grows a parameter that switches what it does, inline it back.
+- **One command reads in one place.** Guards, then the new value, top to bottom. Each thing it asks is one
+  question. A rule spread over five small modules is not five times clearer.
 
 ## Where a domain word goes
 
@@ -68,6 +116,8 @@ const card = (face: Face): Card => ({ face });
 const isNumber = (c: Card): c is NumberCard => c.face !== "?" && c.face !== "coffee";
 const isBreak = (c: Card): boolean => c.face === "coffee";
 const pointsOf = (c: NumberCard): number => Number(c.face);
+
+const isUnplayed = (story: Story): boolean => story.cards.length === 0;
 
 card("8");
 // card("7") does not compile: "7" is not a Face.
@@ -139,7 +189,7 @@ const isRefusal = (x: object): x is Refusal => "refused" in x;
 const MAX_ROUNDS = 3;
 
 function reveal(room: VotingRoom): RevealedRoom | Refusal {
-  if (room.story.cards.length === 0) return refuse("no_cards_yet");
+  if (isUnplayed(room.story)) return refuse("no_cards_yet");
   return { ...room, phase: "revealed", outcome: outcomeOf(room.story.cards) };
 }
 

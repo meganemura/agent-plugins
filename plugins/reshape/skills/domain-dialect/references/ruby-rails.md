@@ -26,13 +26,69 @@ In the dialect:
 ```ruby
 def reveal!
   refuse :already_revealed if revealed?
-  refuse :no_cards_yet if current_story.cards.none?
+  refuse :no_cards_yet if current_story.unplayed?
   transition! :revealed
 end
 ```
 
-The second has no new mechanism. It has a `?` method, a `!` method, an association with the domain's name,
-`none?` from Enumerable, and three domain words.
+The second has no new mechanism. It has `?` methods, `!` methods, an association with the domain's name, and
+three domain words. And each question goes to the thing that knows the answer: the room knows its phase, the
+story knows whether anyone has played.
+
+## First, who is asked
+
+Words come second. A domain word on the wrong object is an extra hop for the reader, and nothing more. This
+has domain words everywhere and is harder to read than the controller it replaced:
+
+```ruby
+class RevealPolicy
+  def self.revealable?(room)
+    story = room.stories.find_by(position: room.current_position)
+    room.phase == "voting" && story.cards.where(round: story.round).any?
+  end
+end
+
+class RoomRevealer
+  def self.reveal!(room)
+    raise Room::Refused, :cannot_reveal unless RevealPolicy.revealable?(room)
+    room.update!(phase: "revealed")
+  end
+end
+```
+
+The reader opens three files to learn one rule. `RevealPolicy` knows the columns of a room, of a story and of
+a card, so a change to any of them breaks it. Two refusals became one, because the caller can no longer tell
+them apart. Placed, each line asks one thing of the thing that holds the facts:
+
+```ruby
+class Room < ApplicationRecord
+  def reveal!
+    refuse :already_revealed if revealed?
+    refuse :no_cards_yet if current_story.unplayed?
+    transition! :revealed
+  end
+end
+
+class Story < ApplicationRecord
+  def unplayed? = cards.where(round: round).none?
+end
+```
+
+Check the placing before you choose the words:
+
+- **Ask the one that holds the facts.** A method reads mostly the data of its own object. When it reads
+  another object's data more than its own, it belongs there.
+- **Ask a neighbour, not a neighbour's parts.** `current_story.unplayed?`, not
+  `current_story.cards.where(round: current_story.round).none?`. The second line is the story's rule written
+  in the room.
+- **Every name hides something.** If the body is one call with the same arguments, the name is a hop with
+  nothing behind it. Inline it.
+- **A name promises what the body does, and no more.** A `?` that writes, or a `reveal!` that also sends
+  mail, makes every later reader check the body.
+- **A word seen once is not yet a word.** Keep the line where it is until the domain names it or a second
+  place needs it. When an extracted method grows an argument that switches what it does, inline it back.
+- **One command reads in one place.** Guards, then the change, top to bottom. Each thing it asks is one
+  question. A rule spread over five small objects is not five times clearer.
 
 ## Where a domain word goes
 
