@@ -8,7 +8,7 @@ this skill was developed on. The last three come from typed Ruby work and were n
 
 | The domain says | Say it with | Not with | The check reads |
 | --- | --- | --- | --- |
-| A person does something to the thing | A `!` method on the aggregate, named by the domain's verb: `room.reveal!` | `update(phase: "revealed")`, a `RoomPhaseUpdater`, a callback | One line per command and situation: `ok` |
+| A person does something to the thing | A method on the aggregate, named by the domain's verb. It raises when it refuses, so it ends in `!`: `room.reveal!` | `update(phase: "revealed")`, a `RoomPhaseUpdater`, a callback | One line per command and situation: `ok` |
 | "No, because ..." | One error class per aggregate that carries a reason symbol: `raise Refused.new(:voting_closed)` | An error class per reason, `false`, `nil`, a message string | `refuse:voting_closed` |
 | The sentence a person reads | One locale key per reason, the same keys in every locale | A string in the code, a sentence built from parts | One line per reason and locale |
 | Where the thing is in its life | One constant table of transitions and one `transition!` that reads it | Writes to the column from many methods | The source rule "only `transition!` writes `phase`" |
@@ -98,6 +98,10 @@ end
 ```
 
 ## How to choose
+
+- `!` keeps the meaning Ruby and Rails readers already give it: this method raises (`save!` beside `save`).
+  A command gets it because it raises `Refused`. A method that cannot raise, such as a question or a rule
+  object's answer, does not get it. `!` never means "this one is a command" or "this one writes".
 
 - A new refusal is a new symbol and a new sentence in every locale. It is never a new class, and never a
   reuse of a nearby symbol whose sentence is almost right.

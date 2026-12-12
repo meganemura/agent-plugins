@@ -7,7 +7,7 @@ description: Build, for one project, a deterministic check that keeps the app's 
 
 A DSL invents a language. A domain language is what people say to each other. Between them is the dialect: the
 programming language and the framework stay exactly as they are, and the app says its domain in their grammar.
-In Rails a command is a method with `!`, a refusal is an error that carries a reason, a reason is a symbol with
+In Rails a command is a method that raises when it refuses and so ends in `!`, a refusal is an error that carries a reason, a reason is a symbol with
 a sentence in each locale, a state moves through one table. Nothing new to parse, and still every word is the
 domain's: a room says `ok`, `refuse:voting_closed`, `agreed on 5`, and a sentence a person reads.
 
