@@ -19,6 +19,8 @@ Before you take a ticket, read the repository's agent instructions (`AGENTS.md`,
 - The checks to run before a push: tests, type checks, linters, and how to run only the part that a change touches.
 - The files that every change adds to, such as a changelog.
 
+The rail is the tracker project named after the repository, `owner/repo` as the `origin` remote gives it (the `polylinedb` skill's "Name the project" has the rule). Pass it as `project` in every call. If it has no issues, `projects` lists every project name with its counts: when the repository's issues sit under an older name, ask the person to move them with `project_rename`. An agent cannot run it.
+
 Make one session UUID when the session starts (`cat /proc/sys/kernel/random/uuid`, lowercase). Use it for every claim in this session, and write it in your notes so that it survives compaction. Make a new request UUID for each claim call; reuse it only to retry the same call with the same arguments.
 
 ## Take the ticket
