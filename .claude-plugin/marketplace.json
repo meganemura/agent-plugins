@@ -27,6 +27,12 @@
       "category": "diagrams"
     },
     {
+      "name": "kitchen",
+      "source": "./plugins/kitchen",
+      "description": "Skills for agents that cook in one code base at the same time. ticket takes one ticket so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved.",
+      "category": "development"
+    },
+    {
       "name": "notion",
       "source": "./plugins/notion",
       "description": "Skills for Notion. notion-watch edits a Notion page with a person who edits it in the Notion app, and reports each text change and each page comment the person makes.",

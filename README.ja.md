@@ -7,6 +7,7 @@ meganemura の Claude Code プラグインを 1 つのマーケットプレイ�
 ```
 /plugin marketplace add meganemura/agent-plugins
 /plugin install drawio@meganemura
+/plugin install kitchen@meganemura
 /plugin install notion@meganemura
 /plugin install reshape@meganemura
 ```
@@ -20,6 +21,7 @@ tydy 本家の操作ガイドだけを使う場合は `/plugin install tydy@mega
 | --- | --- |
 | [drawio](plugins/drawio) | draw.io の図のためのスキル集です。`drawio-watch` は、人が draw.io アプリで編集する `.drawio` 図を、人と一緒にレビューします。エージェントは XML を小さく書き換え、ユーザーによる保存を検知し、draw.io のマージで消えた値を知らせます。 |
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
+| [kitchen](plugins/kitchen) | 1 つのリポジトリで同時に働くエージェントのためのスキル集です。`ticket` は、トラッカーから伝票を 1 枚取り、ほかのエージェントと作業が重ならないようにします。自分のワークツリーで作業し、ローカルで確かめ、コンフリクトを解いて共有のブランチに入れます。 |
 | [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページの変更を監視し、人が変えた本文と、人が付けたページコメントを知らせます。 |
 | [reshape](plugins/reshape) | `domain-dialect` でルールの置き場所を決め、Ruby では `tydy` でリファクタリングします。`shape-first` で構造の変更と振る舞いの変更を分けます。 |
 | [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | tydy 本家のスキルです。Ruby のリファクタリングに使うコマンド、RBS の制約、型検査の結果の読み方を案内します。 |
@@ -62,6 +64,27 @@ Claude Code は図をチャットに表示しないので、この入口では�
 
 監視スクリプトは Node.js で動きます。
 依存するパッケージはありません。
+
+### kitchen
+
+1 つのコードベースで同時に働くエージェントのためのスキルをまとめたプラグインです。
+現在使えるスキルは `ticket` の 1 つです。
+厨房には指揮役がいません。
+エージェントはそれぞれ自分の伝票を取り、作り、入れます。
+結果は共有のコードベースに残ります。
+
+#### ticket
+
+`/kitchen:ticket` は、[polylinedb](https://github.com/meganemura/polylinedb) の issue を claim で 1 つ取ります。
+ほかのエージェント(別の Claude Code のセッションや Codex)は、その issue で作業しません。
+エージェントは自分の git ワークツリーで作業し、リポジトリのチェックで変更を確かめます。
+そのあと、入れる先のブランチ(リポジトリの指示が別のブランチを示さなければ `main`)に rebase します。
+コンフリクトはコードの上で解き、チェックをもう一度走らせて、force なしで push します。
+ほかのエージェントが先に入れて push が断られたら、同じ手順をやり直します。
+最後に issue を閉じて claim を手放します。
+途中でやめるエージェントは、ブランチを push してコメントを残し、次のエージェントが続けられるようにします。
+
+polylinedb の MCP ツールか `pd` CLI が必要です。
 
 ### notion
 

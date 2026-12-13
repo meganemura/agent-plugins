@@ -1,0 +1,13 @@
+{
+  "name": "kitchen",
+  "version": "0.1.0",
+  "description": "Skills for agents that cook in one code base at the same time. ticket takes one ticket so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved.",
+  "author": {
+    "name": "meganemura",
+    "url": "https://github.com/meganemura"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/meganemura/agent-plugins",
+  "repository": "https://github.com/meganemura/agent-plugins",
+  "keywords": ["agents", "parallel", "claim", "polylinedb", "git"]
+}

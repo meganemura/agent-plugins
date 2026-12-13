@@ -7,6 +7,7 @@ Claude Code plugins by meganemura, in one plugin marketplace.
 ```
 /plugin marketplace add meganemura/agent-plugins
 /plugin install drawio@meganemura
+/plugin install kitchen@meganemura
 /plugin install notion@meganemura
 /plugin install reshape@meganemura
 ```
@@ -19,6 +20,7 @@ Installing `reshape` also installs `tydy`. To get just the upstream guide, use `
 | --- | --- |
 | [drawio](plugins/drawio) | Skills for draw.io diagrams. `drawio-watch` reviews a `.drawio` diagram with a person who edits it in the draw.io app: the agent makes small XML edits, watches for the person's saves, and reports each value that draw.io's merge dropped. |
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
+| [kitchen](plugins/kitchen) | Skills for agents that work in one repository at the same time. `ticket` takes one ticket from the tracker so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
 | [reshape](plugins/reshape) | Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first. |
 | [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | The tydy project's own guide to Ruby refactoring commands, RBS constraints and checker output. |
@@ -51,6 +53,20 @@ draw.io merges changes that arrive from outside the app. When the person and the
 The plugin depends on `drawio-diagrams`, so one install gives the agent a skill that draws a diagram and a skill that reviews it. `drawio-diagrams` is not a copy: the marketplace entry points at `plugins/claude-code/skills` in [jgraph/drawio-mcp](https://github.com/jgraph/drawio-mcp) and loads only its `drawio` skill (Apache-2.0). The official plugin also brings an MCP server that shows diagrams inline in a chat; Claude Code does not show them inline, so this entry leaves it out.
 
 The watcher needs Node.js. It has no dependencies.
+
+### kitchen
+
+The plugin holds the skills for agents that cook in one code base at the same time. It has one skill now, `ticket`.
+Nobody directs the kitchen. Each agent takes its own ticket, cooks it, and lands it, and the shared code base keeps the result.
+
+#### ticket
+
+`/kitchen:ticket` takes one issue from [polylinedb](https://github.com/meganemura/polylinedb) with a claim, so that no other agent, such as another Claude Code session or Codex, works on it.
+The agent works in its own git worktree and checks the change with the repository's own checks.
+It then rebases onto the landing branch (`main` unless the repository's instructions name another), resolves any conflict in the code, runs the checks again, and pushes without force. When the push is rejected because another agent landed first, it does the loop again.
+At the end it closes the issue and releases the claim. An agent that stops early pushes its branch and leaves a comment, so that the next agent can continue.
+
+The skill needs the polylinedb MCP tools or the `pd` CLI.
 
 ### notion
 
