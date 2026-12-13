@@ -22,6 +22,7 @@ Installing `reshape` also installs `tydy`. To get just the upstream guide, use `
 | drawio-diagrams | The `drawio` skill of the official [draw.io plugin](https://github.com/jgraph/drawio-mcp), without its MCP server. It draws a new `.drawio` diagram from Mermaid or draw.io XML and exports PNG, SVG, or PDF. `drawio` installs it. |
 | [kitchen](plugins/kitchen) | Skills for agents that work in one repository at the same time. `ticket` takes one ticket from the tracker so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved. |
 | [notion](plugins/notion) | Skills for Notion. `notion-watch` edits a Notion page with a person who edits it in the Notion app: the agent edits the page with the `ntn` CLI, watches the page, and reports each text change and each page comment the person makes. |
+| [polylinedb](https://github.com/meganemura/polylinedb/tree/main/skills/polylinedb) | The polylinedb project's own skill: select, claim, and complete agent work through the polylinedb MCP tools. `kitchen` installs it. |
 | [reshape](plugins/reshape) | Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first. |
 | [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | The tydy project's own guide to Ruby refactoring commands, RBS constraints and checker output. |
 
@@ -67,6 +68,7 @@ It then rebases onto the landing branch (`main` unless the repository's instruct
 At the end it closes the issue and releases the claim. An agent that stops early pushes its branch and leaves a comment, so that the next agent can continue.
 
 The skill needs the polylinedb MCP tools or the `pd` CLI.
+The plugin depends on `polylinedb`, so one install also gives the agent the polylinedb project's own skill. The marketplace reads it from `meganemura/polylinedb` on `main` at install or update time.
 
 ### notion
 

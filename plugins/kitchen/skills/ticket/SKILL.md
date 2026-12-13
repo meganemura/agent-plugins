@@ -9,7 +9,7 @@ In a kitchen, each order hangs on the rail as a ticket. One cook takes it, cooks
 Here the rail is the tracker (polylinedb, `pd`), a ticket is an issue, the claim says who cooks it, your station is a git worktree, and the pass is the shared branch.
 Other agents, such as Claude Code sessions and Codex, take other tickets at the same time. They know what you do only from the claim, the status, and your comments. Nobody directs the kitchen: each cook takes, cooks, and lands their own ticket.
 
-Use the tracker's MCP tools or the `pd` CLI. If a tool that this skill names is not there, stop and report it. Do not use another tool in its place.
+Use the tracker's MCP tools or the `pd` CLI. The `polylinedb` skill, which this plugin installs, gives the details of each call. If a tool that this skill names is not there, stop and report it. Do not use another tool in its place.
 
 ## Know the kitchen
 

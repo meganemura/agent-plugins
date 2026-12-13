@@ -39,6 +39,21 @@
       "category": "productivity"
     },
     {
+      "name": "polylinedb",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/meganemura/polylinedb.git",
+        "ref": "main",
+        "path": "skills"
+      },
+      "strict": false,
+      "skills": ["./polylinedb"],
+      "description": "The polylinedb project's skill: select, claim, and complete agent work through the polylinedb MCP tools.",
+      "category": "development",
+      "license": "MIT",
+      "homepage": "https://github.com/meganemura/polylinedb"
+    },
+    {
       "name": "reshape",
       "source": "./plugins/reshape",
       "description": "Place domain rules with domain-dialect, refactor typed Ruby with tydy and separate structural edits from behavior changes with shape-first.",
