@@ -1,7 +1,10 @@
 ---
 name: ticket
-description: "Take one ticket from the shared tracker, work on it while other agents work on other tickets in the same repository, check it locally, and land it on the shared branch with conflicts resolved. Use when you start, continue, or finish tracked work in a repository that several agents change at the same time."
+description: "Deprecated and scheduled for removal. Use /polylinedb:pd-run for new work. Only use ticket to finish an existing handoff."
+disable-model-invocation: true
 ---
+
+> Scheduled for removal. Start and resume with `/polylinedb:pd-run`. Coordinate in rooms. For an existing handoff, the project agent decides whether to merge to main, request review or keep the work open. Ignore any older branch defaults below.
 
 # Take a ticket and land it
 
@@ -15,7 +18,7 @@ Use the tracker's MCP tools or the `pd` CLI. The `polylinedb` skill, which this 
 
 Before you take a ticket, read the repository's agent instructions (`AGENTS.md`, `CLAUDE.md`):
 
-- The landing branch. It is `main` unless the instructions name another branch. If they say that agents must not push it, stop at "Stop before it is done" and hand the work to the person.
+- The project agent chooses the delivery path within repository policy and user authorization. If they say that agents must not push it, stop at "Stop before it is done" and hand the work to the person.
 - The checks to run before a push: tests, type checks, linters, and how to run only the part that a change touches.
 - The files that every change adds to, such as a changelog.
 
@@ -57,7 +60,7 @@ A failing check stops the landing. Fix it. Do not skip, disable, or weaken a tes
 
 ## Send it through the pass
 
-Any number of cooks may land at the same time. There is no lock. The loop below handles the race.
+Only use these steps for a direct merge to main chosen and authorized for this project.
 
 1. `git fetch origin main`, then `git rebase origin/main` in the worktree.
 2. If the rebase stops on a conflict, resolve it in the code. Do not abort, and do not stop to ask a person only because of a conflict.
