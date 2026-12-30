@@ -41,14 +41,12 @@
     {
       "name": "polylinedb",
       "source": {
-        "source": "git-subdir",
+        "source": "url",
         "url": "https://github.com/meganemura/polylinedb.git",
-        "ref": "main",
-        "path": "skills"
+        "ref": "queue",
+        "sha": "536f7f2f9eb3b18372467f1dbeda131f63e08667"
       },
-      "strict": false,
-      "skills": ["./polylinedb"],
-      "description": "The polylinedb project's skill: select, claim, and complete agent work through the polylinedb MCP tools.",
+      "description": "Start or resume a team assignment with /polylinedb:pd-run and coordinate claimed work through polylinedb MCP.",
       "category": "development",
       "license": "MIT",
       "homepage": "https://github.com/meganemura/polylinedb"

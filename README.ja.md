@@ -23,7 +23,7 @@ tydy 本家の操作ガイドだけを使う場合は `/plugin install tydy@mega
 | drawio-diagrams | 公式の [draw.io プラグイン](https://github.com/jgraph/drawio-mcp)の `drawio` スキルだけを、MCP サーバーなしで入れます。Mermaid か draw.io の XML から新しい `.drawio` 図を描き、PNG・SVG・PDF に書き出します。`drawio` と一緒に入ります。 |
 | [kitchen](plugins/kitchen) | 1 つのリポジトリで同時に働くエージェントのためのスキル集です。`ticket` は、トラッカーから伝票を 1 枚取り、ほかのエージェントと作業が重ならないようにします。自分のワークツリーで作業し、ローカルで確かめ、コンフリクトを解いて共有のブランチに入れます。 |
 | [notion](plugins/notion) | Notion のためのスキル集です。`notion-watch` は、人が Notion アプリで編集するページを、人と一緒に編集します。エージェントは `ntn` CLI でページを編集し、ページの変更を監視し、人が変えた本文と、人が付けたページコメントを知らせます。 |
-| [polylinedb](https://github.com/meganemura/polylinedb/tree/main/skills/polylinedb) | polylinedb 本家のスキルです。polylinedb の MCP ツールで作業を選び、claim し、終えるまでを案内します。`kitchen` と一緒に入ります。 |
+| [polylinedb](https://github.com/meganemura/polylinedb) | `/polylinedb:pd-run` で作業を開始・再開します。`kitchen` と一緒に入ります。 |
 | [reshape](plugins/reshape) | `domain-dialect` でルールの置き場所を決め、Ruby では `tydy` でリファクタリングします。`shape-first` で構造の変更と振る舞いの変更を分けます。 |
 | [tydy](https://github.com/meganemura/tydy/tree/main/skills/tydy) | tydy 本家のスキルです。Ruby のリファクタリングに使うコマンド、RBS の制約、型検査の結果の読み方を案内します。 |
 
@@ -86,8 +86,21 @@ Claude Code は図をチャットに表示しないので、この入口では�
 途中でやめるエージェントは、ブランチを push してコメントを残し、次のエージェントが続けられるようにします。
 
 polylinedb の MCP ツールか `pd` CLI が必要です。
-このプラグインは `polylinedb` に依存するので、1 回入れるだけで polylinedb 本家のスキルも入ります。
-マーケットプレイスは、入れるときと更新するときに `meganemura/polylinedb` の `main` からスキルを読みます。
+`kitchen` を入れると `polylinedb` も一緒に入ります。
+
+### polylinedb
+
+単独で入れる場合は次のコマンドを使います。
+
+```
+/plugin install polylinedb@meganemura
+/reload-plugins
+/polylinedb:pd-run
+```
+
+新規参加時は担当ロールをユーザーに確認し、同じセッションの再開時は担当中の作業を続けます。認証済みの MCP 接続と、pd_run に対応したサーバーが必要です。
+
+既存のインストールを更新するには `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins` の順に実行してください。
 
 ### notion
 
