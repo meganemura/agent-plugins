@@ -47,3 +47,13 @@ test('installing kitchen installs the pinned polylinedb plugin and both skills',
     assert.ok(skill.startsWith('---\nname: ' + name + '\n'));
   }
 });
+
+test('pd-run is the default and kitchen is available only for explicit legacy use', () => {
+  assert.equal(pd.source.ref, undefined);
+  assert.match(plugins.find(p => p.name === 'kitchen').description, /scheduled for removal/);
+  assert.match(read('plugins/kitchen/skills/ticket/SKILL.md'), /^disable-model-invocation: true$/m);
+  for (const path of ['README.md', 'README.ja.md']) {
+    assert.doesNotMatch(read(path), /plugin install kitchen@/);
+    assert.match(read(path), /plugin install polylinedb@meganemura/);
+  }
+});

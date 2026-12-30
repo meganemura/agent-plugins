@@ -29,7 +29,7 @@
     {
       "name": "kitchen",
       "source": "./plugins/kitchen",
-      "description": "Skills for agents that cook in one code base at the same time. ticket takes one ticket so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved.",
+      "description": "Deprecated and scheduled for removal. Use /polylinedb:pd-run for new work.",
       "category": "development"
     },
     {
@@ -43,8 +43,7 @@
       "source": {
         "source": "url",
         "url": "https://github.com/meganemura/polylinedb.git",
-        "ref": "queue",
-        "sha": "536f7f2f9eb3b18372467f1dbeda131f63e08667"
+        "sha": "55c17f0dbbe6ef5f82b3a811d369d2a78bef3f1a"
       },
       "description": "Start or resume a team assignment with /polylinedb:pd-run and coordinate claimed work through polylinedb MCP.",
       "category": "development",

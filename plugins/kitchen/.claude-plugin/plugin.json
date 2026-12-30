@@ -1,7 +1,7 @@
 {
   "name": "kitchen",
-  "version": "0.2.1",
-  "description": "Skills for agents that cook in one code base at the same time. ticket takes one ticket so that no other agent works on it, does the work in its own worktree, checks it locally, and lands it on the shared branch with conflicts resolved.",
+  "version": "0.2.2",
+  "description": "Deprecated and scheduled for removal. Use /polylinedb:pd-run for new work.",
   "author": {
     "name": "meganemura",
     "url": "https://github.com/meganemura"
