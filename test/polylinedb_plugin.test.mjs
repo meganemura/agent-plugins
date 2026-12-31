@@ -45,7 +45,12 @@ test('installing kitchen installs the pinned polylinedb plugin and the project s
   for (const name of ['polylinedb', 'pd-run', 'pd-reorganize']) {
     const skill = readFileSync(join(installPath,'skills',name,'SKILL.md'),'utf8');
     assert.ok(skill.startsWith('---\nname: ' + name + '\n'));
-    if (name === 'pd-run') assert.match(skill, /next_projects_after/);
+    if (name === "pd-run") {
+      assert.match(skill, /guide=start/);
+      assert.match(skill.replace(/\s+/g," "), /saved project and session_id via pd_run, without guide or entry/);
+      assert.match(skill, /known_version/);
+      assert.match(skill, /entry="1"/);
+    }
   }
 });
 
