@@ -75,6 +75,8 @@ A project is a shared goal across one or more repositories. Name it directly or 
 
 New sessions ask you to choose a role. Resuming the same session continues its current assignment. Configure an authenticated MCP connection to a server with pd_run support.
 
+Before updating, check that your MCP client lists `guide` and `known_version` for `pd_run`. The plugin now gets its instructions from the server. If the old tool definition persists after reconnecting, keep the existing plugin and resume with the same project and session ID.
+
 For an existing installation, run `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins`.
 
 ### notion

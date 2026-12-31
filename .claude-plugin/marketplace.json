@@ -43,7 +43,7 @@
       "source": {
         "source": "url",
         "url": "https://github.com/meganemura/polylinedb.git",
-        "sha": "2fc8739c264ec2e62f4cf7d5933e8fba81ce9db5"
+        "sha": "a0e1d88cdf51d50cfef2ff7dd42b2c744144bcd6"
       },
       "description": "Start or resume a team assignment with /polylinedb:pd-run and coordinate claimed work through polylinedb MCP.",
       "category": "development",

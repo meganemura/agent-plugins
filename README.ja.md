@@ -86,6 +86,8 @@ Claude Code は図をチャットに表示しないので、この入口では�
 
 新規参加時は担当ロールをユーザーに確認し、同じセッションの再開時は担当中の作業を続けます。認証済みの MCP 接続と、pd_run に対応したサーバーが必要です。
 
+更新前に、MCP クライアントの `pd_run` に `guide` と `known_version` があることを確認してください。手順はサーバーから取得します。再接続しても古い定義のままなら、既存のプラグインを維持し、同じプロジェクトとセッション ID で再開してください。
+
 既存のインストールを更新するには `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins` の順に実行してください。
 
 ### notion
