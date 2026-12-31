@@ -86,7 +86,11 @@ Claude Code は図をチャットに表示しないので、この入口では�
 
 新規参加時は担当ロールをユーザーに確認し、同じセッションの再開時は担当中の作業を続けます。認証済みの MCP 接続と、pd_run に対応したサーバーが必要です。
 
-更新前に、MCP クライアントの `pd_run` に `guide` と `known_version` があることを確認してください。手順はサーバーから取得します。再接続しても古い定義のままなら、既存のプラグインを維持し、同じプロジェクトとセッション ID で再開してください。
+まず設定済みの MCP サーバーに再接続し、`pd_run` に `guide` と `known_version` があることを確認してから更新してください。どちらかがなければ旧版を維持します。更新済みの入口は定義に載っていなくても `guide=start` を一度試します。定義の不一致で拒否された場合だけ、既存の会話は保存済みのプロジェクト名とセッション ID で再開します。代わりの新規登録はしません。
+
+統合するとマーケットプレイスの既定ブランチで参照先が変わります。Claude Code では、このマーケットプレイスの自動更新が有効だと、次のバックグラウンド更新で反映される可能性があります。統合前に設定を確認してください。Codex には登録済みマーケットプレイスの自動更新機能がありますが、この Claude 用の配布元からの自動反映は Codex、Grok Build、Antigravity とも未確認です。統合だけで会話が再開したり MCP の定義が更新されたりすることはありません。
+
+[Claude Code](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md) · [Codex](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manager.rs)
 
 既存のインストールを更新するには `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins` の順に実行してください。
 

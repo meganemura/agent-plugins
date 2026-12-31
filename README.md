@@ -75,7 +75,11 @@ A project is a shared goal across one or more repositories. Name it directly or 
 
 New sessions ask you to choose a role. Resuming the same session continues its current assignment. Configure an authenticated MCP connection to a server with pd_run support.
 
-Before updating, check that your MCP client lists `guide` and `known_version` for `pd_run`. The plugin now gets its instructions from the server. If the old tool definition persists after reconnecting, keep the existing plugin and resume with the same project and session ID.
+Reconnect to the configured MCP server first. Confirm that `pd_run` lists `guide` and `known_version`, then update the plugin. If either is missing, keep the current installation. An already updated client tries `guide=start` even if unlisted. On schema rejection only, an existing conversation can resume with its saved project and session ID. Never register a replacement.
+
+Merging changes the SHA on the marketplace default branch. Claude Code can pick it up on the next background refresh if auto-update is enabled for this marketplace. Check the marketplace setting before merging. Codex supports background upgrades of configured marketplaces, but we have not verified automatic adoption of this Claude marketplace in Codex, Grok Build or Antigravity. A merge does not itself restart a session or refresh its MCP schema.
+
+[Claude Code](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md) · [Codex](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/manager.rs)
 
 For an existing installation, run `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins`.
 
