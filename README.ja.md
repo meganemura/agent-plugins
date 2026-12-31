@@ -82,6 +82,8 @@ Claude Code は図をチャットに表示しないので、この入口では�
 /polylinedb:pd-run
 ```
 
+プロジェクトは共通のゴールを持つ仕事のまとまりです。複数のリポジトリを含められます。対応サーバーでは、参加前にプロジェクト名とゴールの一覧から選べます。名前が必要な旧版では、`sigfactory` のような共有のプロジェクト名を指定してください。
+
 新規参加時は担当ロールをユーザーに確認し、同じセッションの再開時は担当中の作業を続けます。認証済みの MCP 接続と、pd_run に対応したサーバーが必要です。
 
 既存のインストールを更新するには `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins` の順に実行してください。

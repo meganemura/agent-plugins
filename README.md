@@ -71,6 +71,8 @@ To install the plugin on its own, run these commands.
 /polylinedb:pd-run
 ```
 
+A project is a shared goal across one or more repositories. Name it directly or choose by goal. With project discovery enabled, the assistant can list project names and short goals before registration. If the server still requires a project name, give the shared name, such as `sigfactory`.
+
 New sessions ask you to choose a role. Resuming the same session continues its current assignment. Configure an authenticated MCP connection to a server with pd_run support.
 
 For an existing installation, run `/plugin marketplace update meganemura` → `/plugin update polylinedb@meganemura` → `/reload-plugins`.

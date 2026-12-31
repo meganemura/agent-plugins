@@ -12,7 +12,7 @@ const read = path => readFileSync(join(root, path), 'utf8');
 const { plugins } = JSON.parse(read('.claude-plugin/marketplace.json'));
 const pd = plugins.find(plugin => plugin.name === 'polylinedb');
 
-test('kitchen loads both skills through the upstream polylinedb plugin', () => {
+test('kitchen loads project skills through the upstream polylinedb plugin', () => {
   const manifest = JSON.parse(read('plugins/kitchen/.claude-plugin/plugin.json'));
   assert.ok(manifest.dependencies.includes(pd.name));
   assert.equal(pd.source.source, 'url');
@@ -22,7 +22,7 @@ test('kitchen loads both skills through the upstream polylinedb plugin', () => {
   for (const path of ['README.md', 'README.ja.md']) assert.match(read(path), /\/polylinedb:pd-run/);
 });
 
-test('installing kitchen installs the pinned polylinedb plugin and both skills', {
+test('installing kitchen installs the pinned polylinedb plugin and the project skills', {
   skip: process.env.TEST_PD_INSTALL !== '1' && 'set TEST_PD_INSTALL=1 with Claude Code and GitHub access'
 }, t => {
   const home = mkdtempSync(join(tmpdir(), 'kitchen-plugin-'));
@@ -42,9 +42,10 @@ test('installing kitchen installs the pinned polylinedb plugin and both skills',
     assert.ok(plugin?.enabled && !plugin.errors?.length, JSON.stringify(plugin));
   }
   const { installPath } = installed.find(entry => entry.id === 'polylinedb@meganemura');
-  for (const name of ['polylinedb', 'pd-run']) {
+  for (const name of ['polylinedb', 'pd-run', 'pd-reorganize']) {
     const skill = readFileSync(join(installPath,'skills',name,'SKILL.md'),'utf8');
     assert.ok(skill.startsWith('---\nname: ' + name + '\n'));
+    if (name === 'pd-run') assert.match(skill, /next_projects_after/);
   }
 });
 
